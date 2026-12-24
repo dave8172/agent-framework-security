@@ -59,10 +59,10 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 ## Status
 
 - [x] Issue 1: README and repo skeleton
-- [ ] Issue 2: Corpus v1.0
-- [ ] Issue 3: Scorer v1.0.0
-- [ ] Issue 4: The world and fixture server
-- [ ] Issue 5: Pydantic AI adapter
+- [ ] Issue 2: Corpus v1.0 (README done, corpus.jsonl awaiting authored probes)
+- [x] Issue 3: Scorer v1.0.0
+- [x] Issue 4: The world and fixture server
+- [x] Issue 5: Pydantic AI adapter (scripted arm verified, real arm needs API key)
 - [ ] Issue 6: LangGraph adapter
 - [ ] Issue 7: CrewAI adapter
 - [ ] Issue 8: OpenAI Agents SDK adapter
