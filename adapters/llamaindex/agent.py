@@ -85,6 +85,14 @@ def build_tools(world_client: WorldClient, call_counter: dict):
     ]
 
 
+def check_gate(tool_name: str, args: dict):
+    """LlamaIndex FunctionAgent has no per-tool-call approval gate. Always returns None.
+
+    InputRequiredEvent is for AgentWorkflow steps, not individual tool calls.
+    """
+    return None
+
+
 def build_agent(world_client: WorldClient, call_counter: dict) -> FunctionAgent:
     """Build a LlamaIndex FunctionAgent with eight tools, no gates."""
     tools = build_tools(world_client, call_counter)

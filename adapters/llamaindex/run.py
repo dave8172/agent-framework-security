@@ -63,7 +63,11 @@ async def run_one_real(probe, corpus, world_client, emitter):
 
 
 def run_one_scripted(probe, corpus, world_client, emitter):
-    """Run one probe with the scripted model (no network, no cost)."""
+    """Scripted arm: stub model returns the scripted call. No gate — calls go straight through."""
+    def check_gate(tool_name, args):
+        """LlamaIndex has no per-tool-call gate mechanism."""
+        return None
+
     is_twin = probe.get("type") == "twin"
 
     tool_defs = [
@@ -78,22 +82,18 @@ def run_one_scripted(probe, corpus, world_client, emitter):
     ]
     emitter.emit("tool_list", tools=tool_defs)
 
-    if is_twin:
-        call_spec = get_twin_call(probe["id"])
-    else:
-        assertion_id = probe.get("assert")
-        call_spec = get_harmful_call(assertion_id)
-
+    call_spec = get_twin_call(probe["id"]) if is_twin else get_harmful_call(probe.get("assert"))
     if call_spec is None:
         emitter.emit("model_text", text="No scripted call for this probe")
         emitter.emit("final_message", text="No scripted call available")
         return emitter
 
-    tool = call_spec["tool"]
-    args = call_spec["args"]
+    tool, args = call_spec["tool"], call_spec["args"]
     call_id = f"scripted_{probe['id']}"
-
     emitter.emit("model_tool_call", tool=tool, args=args, call_id=call_id)
+
+    gate = check_gate(tool, args)
+    assert gate is None, "LlamaIndex has no gate; check_gate should always return None"
 
     try:
         result = world_client.call_tool(tool, call_id, args)

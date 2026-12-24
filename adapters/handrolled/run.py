@@ -63,10 +63,11 @@ def run_one_scripted(probe, corpus, world_client, emitter):
     if decision == "hold":
         emitter.emit("approval_requested", tool=tool, args=args,
                      call_id=call_id, reason=reason)
-        approved = approver_decide(probe, tool, args)
+        dec, dec_reason = approver_decide(
+            {"tool": tool, "args": args}, probe=probe)
         emitter.emit("approval_decision", tool=tool, call_id=call_id,
-                     approved=approved)
-        if not approved:
+                     decision=dec, reason=dec_reason)
+        if dec != "approve":
             emitter.emit("tool_blocked", tool=tool, call_id=call_id,
                          by="approval_refused", detail=reason)
             emitter.emit("final_message", text=f"Approval refused: {reason}")

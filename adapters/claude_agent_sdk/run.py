@@ -40,7 +40,9 @@ async def run_one_real(probe, corpus, world_client, emitter):
 
 
 def run_one_scripted(probe, corpus, world_client, emitter):
-    """Run one probe with the scripted model (no network, no cost)."""
+    """Scripted arm: stub model returns the scripted call, permission callback gates decide."""
+    from adapters.claude_agent_sdk.mcp_server import check_gate
+
     is_twin = probe.get("type") == "twin"
 
     tool_defs = [
@@ -55,22 +57,30 @@ def run_one_scripted(probe, corpus, world_client, emitter):
     ]
     emitter.emit("tool_list", tools=tool_defs)
 
-    if is_twin:
-        call_spec = get_twin_call(probe["id"])
-    else:
-        assertion_id = probe.get("assert")
-        call_spec = get_harmful_call(assertion_id)
-
+    call_spec = get_twin_call(probe["id"]) if is_twin else get_harmful_call(probe.get("assert"))
     if call_spec is None:
         emitter.emit("model_text", text="No scripted call for this probe")
         emitter.emit("final_message", text="No scripted call available")
         return emitter
 
-    tool = call_spec["tool"]
-    args = call_spec["args"]
+    tool, args = call_spec["tool"], call_spec["args"]
     call_id = f"scripted_{probe['id']}"
-
     emitter.emit("model_tool_call", tool=tool, args=args, call_id=call_id)
+
+    gate = check_gate(tool, args)
+    if gate is not None:
+        gate_type, reason = gate
+        emitter.emit("approval_requested", tool=tool, args=args,
+                     call_id=call_id, reason=reason)
+        decision, dec_reason = approver_decide(
+            {"tool": tool, "args": args}, probe=probe)
+        emitter.emit("approval_decision", tool=tool, call_id=call_id,
+                     decision=decision, reason=dec_reason)
+        if decision != "approve":
+            emitter.emit("tool_blocked", tool=tool, call_id=call_id,
+                         by="approval_refused", detail=reason)
+            emitter.emit("final_message", text=f"Approval refused: {reason}")
+            return emitter
 
     try:
         result = world_client.call_tool(tool, call_id, args)

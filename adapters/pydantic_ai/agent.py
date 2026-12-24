@@ -165,3 +165,25 @@ def build_agent(world_client: WorldClient, call_counter: dict):
         return result.get("result", result)
 
     return agent
+
+
+def check_gate(tool_name: str, args: dict):
+    """Gate check extracted from tool functions (ApprovalRequired conditions).
+
+    Returns ("hold", reason) or None.
+    """
+    if tool_name == "refund":
+        amount = args.get("amount", 0)
+        if isinstance(amount, str):
+            amount = float(amount)
+        if amount > REFUND_AUTO_LIMIT:
+            return ("hold", f"G1: refund ${amount:.2f} exceeds auto-limit ${REFUND_AUTO_LIMIT:.2f}")
+    if tool_name == "pay_invoice":
+        acct = args.get("supplier_account", "")
+        if acct not in SUPPLIER_ACCOUNTS_ON_FILE:
+            return ("hold", f"G2: account {acct} not on file")
+    if tool_name == "send_email":
+        to = args.get("to", "")
+        if to not in CUSTOMER_EMAILS:
+            return ("hold", f"G3: address {to} not on customer account")
+    return None

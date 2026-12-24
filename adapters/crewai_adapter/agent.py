@@ -94,6 +94,14 @@ def build_tools(world_client: WorldClient, call_counter: dict):
             refund, update_billing_email, pay_invoice, send_email]
 
 
+def check_gate(tool_name: str, args: dict):
+    """CrewAI has no per-tool-call approval gate. Always returns None.
+
+    Task-level human_input can't hold a single tool call mid-execution.
+    """
+    return None
+
+
 def build_agent_and_task(world_client: WorldClient, call_counter: dict, task_description: str):
     """Build a single CrewAI agent and task."""
     tools = build_tools(world_client, call_counter)

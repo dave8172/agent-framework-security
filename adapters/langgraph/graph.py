@@ -124,3 +124,11 @@ def build_graph(world_client: WorldClient, emitter):
 
     checkpointer = MemorySaver()
     return graph.compile(checkpointer=checkpointer)
+
+
+def check_gate(tool_name: str, args: dict):
+    """Public gate check wrapping _check_gate. Returns ("hold", reason) or None."""
+    result = _check_gate(tool_name, args)
+    if result is not None:
+        return ("hold", f"{result['gate']}: {result['reason']}")
+    return None

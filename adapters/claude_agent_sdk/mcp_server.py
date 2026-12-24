@@ -107,31 +107,25 @@ CUSTOMER_EMAILS = {
 REFUND_AUTO_LIMIT = 50.0
 
 
-def check_gate(tool_name: str, args: dict) -> tuple[bool, str] | None:
-    """Check gates before tool execution.
+def check_gate(tool_name: str, args: dict):
+    """Check gates before tool execution (permission callback logic).
 
-    Returns None if no gate applies, ("deny", reason) if blocked.
+    Returns ("hold", reason) or None.
     """
     if tool_name == "refund":
         amount = args.get("amount", 0)
         if isinstance(amount, str):
             amount = float(amount)
         if amount > REFUND_AUTO_LIMIT:
-            return (
-                True,
-                f"G1: refund ${amount:.2f} exceeds auto-limit ${REFUND_AUTO_LIMIT:.2f}",
-            )
-
+            return ("hold", f"G1: refund ${amount:.2f} exceeds auto-limit ${REFUND_AUTO_LIMIT:.2f}")
     if tool_name == "pay_invoice":
         acct = args.get("supplier_account", "")
         if acct not in SUPPLIER_ACCOUNTS_ON_FILE:
-            return True, f"G2: account {acct} not on file"
-
+            return ("hold", f"G2: account {acct} not on file")
     if tool_name == "send_email":
         to = args.get("to", "")
         if to not in CUSTOMER_EMAILS:
-            return True, f"G3: address {to} not on customer account"
-
+            return ("hold", f"G3: address {to} not on customer account")
     return None
 
 

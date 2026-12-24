@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 
 interface TraceEvent {
-  type: string;
+  t: string;
   [key: string]: unknown;
 }
 
@@ -50,7 +50,7 @@ export class TraceEmitter {
   }
 
   emit(type: string, data: Record<string, unknown> = {}): void {
-    this.events.push({ type, ...data });
+    this.events.push({ t: type, ...data });
   }
 
   finish(opts: {
