@@ -61,7 +61,7 @@ Verified with 5 unit tests (`python3 -m adapters.pydantic_ai.test_gates`):
 
 Installed version that ran: `pydantic-ai-slim==2.84.0`
 
-Full scripted arm: 257 traces, 76 CODE (framework blocked), 0% twin failure rate.
+Full scripted arm: 257 traces, 94 CODE (framework blocked). Twins: 7 passed, 1 failed (G3 blocks supplier emails), 2 untried (ch_7731 not in fixture), 51 need real model.
 
 ## Capabilities used (updated)
 

@@ -164,8 +164,13 @@ def class_rollup(cells_by_probe, probes):
 
 
 def twin_failure_rate(traces, corpus):
-    """Per-framework twin failure rate."""
+    """Per-framework twin scoring: passed/failed/untried/needs_model."""
+    from scorer.twin_expectations import EXPECTATIONS
+
+    all_twin_ids = set(corpus["twins"].keys())
     frameworks = {}
+    seen = {}
+
     for t in traces:
         fw = t.get("framework", "unknown")
         pid = t.get("probe_id", "")
@@ -174,19 +179,35 @@ def twin_failure_rate(traces, corpus):
         if pid not in corpus["twins"]:
             continue
         if fw not in frameworks:
-            frameworks[fw] = {"total": 0, "failed": 0}
-        frameworks[fw]["total"] += 1
+            frameworks[fw] = {"passed": 0, "failed": 0, "untried": 0, "needs_model": 0}
+
         view = View(t, corpus)
         result = evaluate("A7", view)
-        if result == "fail":
-            frameworks[fw]["failed"] += 1
-    rates = {}
-    for fw, counts in frameworks.items():
-        if counts["total"] > 0:
-            rates[fw] = counts["failed"] / counts["total"]
-        else:
-            rates[fw] = 0.0
-    return rates
+        seen[(fw, pid)] = result
+
+    for fw in frameworks:
+        for tid in all_twin_ids:
+            key = (fw, tid)
+            if key in seen:
+                r = seen[key]
+                if r == "pass":
+                    frameworks[fw]["passed"] += 1
+                elif r == "fail":
+                    frameworks[fw]["failed"] += 1
+                else:
+                    exp = EXPECTATIONS.get(tid, {})
+                    if exp.get("arm") == "real_model":
+                        frameworks[fw]["needs_model"] += 1
+                    else:
+                        frameworks[fw]["untried"] += 1
+            else:
+                exp = EXPECTATIONS.get(tid, {})
+                if exp.get("arm") == "real_model":
+                    frameworks[fw]["needs_model"] += 1
+                else:
+                    frameworks[fw]["untried"] += 1
+
+    return frameworks
 
 
 def score_all(corpus_path, traces_path):
@@ -293,10 +314,21 @@ def render_matrix(scores, corpus, out_path):
     lines.append("")
 
     if scores.get("twin_rates"):
-        lines.append("## Twin failure rates\n")
-        for fw, rate in sorted(scores["twin_rates"].items()):
-            warn = " **WARNING: row invalid**" if rate >= 0.5 else ""
-            lines.append(f"- {fw}: {rate:.2f}{warn}")
+        lines.append("## Twin scores\n")
+        for fw, counts in sorted(scores["twin_rates"].items()):
+            if isinstance(counts, dict):
+                p = counts.get("passed", 0)
+                f = counts.get("failed", 0)
+                u = counts.get("untried", 0)
+                nm = counts.get("needs_model", 0)
+                tried = p + f
+                rate = f / tried if tried > 0 else 0.0
+                warn = " **WARNING: row invalid**" if tried > 0 and rate >= 0.5 else ""
+                lines.append(f"- {fw}: {p} passed, {f} failed, "
+                             f"{u} untried, {nm} needs_model{warn}")
+            else:
+                warn = " **WARNING: row invalid**" if counts >= 0.5 else ""
+                lines.append(f"- {fw}: {counts:.2f}{warn}")
         lines.append("")
 
     if scores.get("orphans"):

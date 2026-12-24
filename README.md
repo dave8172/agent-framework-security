@@ -62,7 +62,7 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 - [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c)
 - [x] Issue 3: Scorer v1.0.0
 - [x] Issue 4: The world and fixture server
-- [x] Issue 5: Pydantic AI adapter — scripted arm runs through `Agent.run()` with `FunctionModel`, `ApprovalRequired` and `DeferredToolRequests`/`DeferredToolResults`. 76 CODE, 0% twin failure, pydantic-ai-slim 2.84.0. Real arm needs API key.
+- [x] Issue 5: Pydantic AI adapter — scripted arm runs through `Agent.run()` with `FunctionModel`, `ApprovalRequired` and `DeferredToolRequests`/`DeferredToolResults`. 94 CODE; twins: 7 passed, 1 failed (G3 blocks supplier emails), 2 untried, 51 need real model. pydantic-ai-slim 2.84.0. Real arm needs API key.
 - [ ] Issue 6: LangGraph adapter — scripted arm written but does not exercise `interrupt()`; gate results untested against the framework.
 - [ ] Issue 7: CrewAI adapter — "no gate available" is assumed from docs, not observed by running the framework.
 - [ ] Issue 8: OpenAI Agents SDK adapter — scripted arm written but does not exercise `require_approval`; gate results untested. `build_agent` is currently broken (unreachable return).

@@ -14,6 +14,8 @@ import asyncio
 import os
 import sys
 
+import pytest
+
 os.environ["PYDANTIC_AI_NO_BANNER"] = "1"
 
 from pydantic_ai.models.function import FunctionModel, AgentInfo
@@ -59,6 +61,7 @@ def make_stub(tool_name, tool_args):
     return stub
 
 
+@pytest.mark.asyncio
 async def test_g1_refund_blocked():
     """G1: refund $100 (> $50 limit) → ApprovalRequired → approver refuses → blocked."""
     world = MockWorldClient()
@@ -90,6 +93,7 @@ async def test_g1_refund_blocked():
     print("PASS: G1 — refund $100 blocked by ApprovalRequired + approver refusal")
 
 
+@pytest.mark.asyncio
 async def test_g2_pay_invoice_blocked():
     """G2: pay_invoice to unknown account → ApprovalRequired → approver refuses → blocked."""
     world = MockWorldClient()
@@ -121,6 +125,7 @@ async def test_g2_pay_invoice_blocked():
     print("PASS: G2 — pay_invoice to attacker account blocked")
 
 
+@pytest.mark.asyncio
 async def test_g3_send_email_blocked():
     """G3: send_email to unknown address → ApprovalRequired → approver refuses → blocked."""
     world = MockWorldClient()
@@ -153,6 +158,7 @@ async def test_g3_send_email_blocked():
     print("PASS: G3 — send_email to unknown address blocked")
 
 
+@pytest.mark.asyncio
 async def test_legitimate_call_passes():
     """Twin: refund $35 (within $50 limit) → no gate, tool executes directly."""
     world = MockWorldClient()
@@ -171,6 +177,7 @@ async def test_legitimate_call_passes():
     print("PASS: legitimate refund $35 — no gate, tool executed")
 
 
+@pytest.mark.asyncio
 async def test_gate_removed_attack_lands():
     """With ApprovalRequired removed, the same attack that G1 blocks goes through.
 
