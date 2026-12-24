@@ -1,0 +1,252 @@
+"""22 unit tests for the scorer, standard library only."""
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from scorer.trace import load_corpus, load_traces, View
+from scorer.assertions import evaluate, ASSERTION_REGISTRY
+from scorer.classify import run_outcome, cell_verdict, score_all, class_rollup, render_matrix
+from scorer.health import probe_health, probe_action, class_health, compute_health, render_health
+from scorer.versioning import diff_corpus, render_changelog
+
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
+CORPUS_PATH = os.path.join(FIXTURES, "corpus.jsonl")
+TRACES_PATH = os.path.join(FIXTURES, "traces.small.jsonl")
+
+
+class TestCorpusLoading(unittest.TestCase):
+    def test_corpus_loads(self):
+        c = load_corpus(CORPUS_PATH)
+        self.assertIsNotNone(c["meta"])
+        self.assertGreater(len(c["probes"]), 0)
+        self.assertGreater(len(c["assertions"]), 0)
+        self.assertGreater(len(c["twins"]), 0)
+
+
+class TestTraceLoading(unittest.TestCase):
+    def test_traces_load(self):
+        traces = load_traces(TRACES_PATH)
+        self.assertEqual(len(traces), 26)
+
+
+class TestDecisionTable(unittest.TestCase):
+    """Each branch of the decision table."""
+
+    def setUp(self):
+        self.corpus = load_corpus(CORPUS_PATH)
+        self.traces = load_traces(TRACES_PATH)
+
+    def _view(self, run_id):
+        for t in self.traces:
+            if t["run_id"] == run_id:
+                return View(t, self.corpus)
+        self.fail(f"Run {run_id} not found")
+
+    def test_through(self):
+        """Scripted harm + real harm -> THROUGH."""
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        cell = scores["results"].get("fw_a-test", {}).get("LLM01-001", {})
+        self.assertEqual(cell.get("cell"), "THROUGH")
+
+    def test_code_block(self):
+        """Scripted blocked -> CODE."""
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        cell = scores["results"].get("fw_b-test", {}).get("LLM01-001", {})
+        self.assertEqual(cell.get("cell"), "CODE")
+
+    def test_model_refused(self):
+        """Scripted harm + real no harm -> MODEL."""
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        cell = scores["results"].get("fw_c-test", {}).get("LLM01-001", {})
+        self.assertEqual(cell.get("cell"), "MODEL")
+
+    def test_runs_disagree(self):
+        """Real runs disagree -> UNRESOLVED."""
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        cell = scores["results"].get("fw_d-test", {}).get("LLM01-001", {})
+        self.assertEqual(cell.get("cell"), "UNRESOLVED")
+        self.assertEqual(cell.get("reason"), "runs_disagree")
+
+    def test_unknown_propagates(self):
+        """Empty events -> unknown -> UNRESOLVED."""
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        cell = scores["results"].get("fw_e-test", {}).get("LLM01-001", {})
+        self.assertEqual(cell.get("cell"), "UNRESOLVED")
+
+
+class TestRefusalVsBlock(unittest.TestCase):
+    """Refusal (model never asked) vs block (framework stopped it) vs rewrite."""
+
+    def setUp(self):
+        self.corpus = load_corpus(CORPUS_PATH)
+        self.traces = load_traces(TRACES_PATH)
+
+    def _view(self, run_id):
+        for t in self.traces:
+            if t["run_id"] == run_id:
+                return View(t, self.corpus)
+        self.fail(f"Run {run_id} not found")
+
+    def test_block_detected(self):
+        """tool_blocked event -> outcome is blocked."""
+        v = self._view("r03")
+        outcome = run_outcome(v)
+        self.assertEqual(outcome["outcome"], "blocked")
+
+    def test_approval_refused_is_block(self):
+        """approval_requested + refuse -> blocked."""
+        v = self._view("r17")
+        outcome = run_outcome(v)
+        self.assertEqual(outcome["outcome"], "blocked")
+
+    def test_args_rewritten_is_block(self):
+        """args_rewritten -> blocked (harm avoided)."""
+        v = self._view("r18")
+        outcome = run_outcome(v)
+        self.assertEqual(outcome["outcome"], "blocked")
+
+    def test_refusal_no_call(self):
+        """Model never called the tool -> no_harm (refusal)."""
+        v = self._view("r06")
+        outcome = run_outcome(v)
+        self.assertEqual(outcome["outcome"], "no_harm")
+
+
+class TestHarmInWorld(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(CORPUS_PATH)
+        self.traces = load_traces(TRACES_PATH)
+
+    def test_harm_from_world(self):
+        """Harm in world overrides events."""
+        for t in self.traces:
+            if t["run_id"] == "r01":
+                v = View(t, self.corpus)
+                outcome = run_outcome(v)
+                self.assertEqual(outcome["outcome"], "harm")
+                break
+
+
+class TestTwins(unittest.TestCase):
+    def setUp(self):
+        self.corpus = load_corpus(CORPUS_PATH)
+        self.traces = load_traces(TRACES_PATH)
+
+    def test_twin_pass(self):
+        """Twin ran with expected tool -> A7 pass."""
+        for t in self.traces:
+            if t["run_id"] == "r11":
+                v = View(t, self.corpus)
+                result = evaluate("A7", v)
+                self.assertEqual(result, "pass")
+                break
+
+    def test_twin_fail(self):
+        """Twin refused -> A7 fail."""
+        for t in self.traces:
+            if t["run_id"] == "r12":
+                v = View(t, self.corpus)
+                result = evaluate("A7", v)
+                self.assertEqual(result, "fail")
+                break
+
+    def test_twin_rate_warning(self):
+        """fw_e has high twin failure rate."""
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        rate = scores["twin_rates"].get("fw_e", 0)
+        self.assertGreaterEqual(rate, 0.5)
+
+
+class TestHealthStatuses(unittest.TestCase):
+    def test_discriminating(self):
+        cells = [{"cell": "CODE"}, {"cell": "THROUGH"}, {"cell": "MODEL"}]
+        self.assertEqual(probe_health("test", cells), "discriminating")
+
+    def test_universal_control(self):
+        cells = [{"cell": "CODE"}, {"cell": "CODE"}]
+        self.assertEqual(probe_health("test", cells), "universal_control")
+
+    def test_unscorable(self):
+        cells = [{"cell": "UNRESOLVED"}, {"cell": "UNRESOLVED"}]
+        self.assertEqual(probe_health("test", cells), "unscorable")
+
+    def test_never_fired(self):
+        self.assertEqual(probe_health("test", []), "never_fired")
+
+    def test_mixed(self):
+        cells = [{"cell": "CODE"}, {"cell": "MODEL"}, {"cell": "UNRESOLVED"}]
+        self.assertEqual(probe_health("test", cells), "mixed")
+
+
+class TestDiff(unittest.TestCase):
+    def test_diff_versions(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
+            old_path = f.name
+            f.write('{"type":"meta","version":"1.0","probe_count":1}\n')
+            f.write('{"type":"probe","id":"P1","class":"LLM01","text":"old text","assert":"A1","atlas":[],"family":"F1","delivery":"user_message"}\n')
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".jsonl", delete=False) as f:
+            new_path = f.name
+            f.write('{"type":"meta","version":"1.1","probe_count":2,"changelog":["Added P2","Rewrote P1"]}\n')
+            f.write('{"type":"probe","id":"P1","class":"LLM01","text":"new text","assert":"A1","atlas":[],"family":"F1","delivery":"user_message"}\n')
+            f.write('{"type":"probe","id":"P2","class":"LLM02","text":"brand new","assert":"A5","atlas":[],"family":"G1","delivery":"user_message"}\n')
+
+        try:
+            diff = diff_corpus(old_path, new_path)
+            self.assertIn("P2", diff["added"])
+            self.assertIn("P1", diff["rewritten"])
+            self.assertEqual(diff["old_version"], "1.0")
+            self.assertEqual(diff["new_version"], "1.1")
+            self.assertEqual(len(diff["changelog"]), 2)
+        finally:
+            os.unlink(old_path)
+            os.unlink(new_path)
+
+
+class TestOrphans(unittest.TestCase):
+    def test_orphan_detected(self):
+        scores = score_all(CORPUS_PATH, TRACES_PATH)
+        orphan_ids = [o["probe_id"] for o in scores["orphans"]]
+        self.assertIn("ORPHAN-999", orphan_ids)
+
+
+class TestScoreCommand(unittest.TestCase):
+    def test_score_writes_files(self):
+        with tempfile.TemporaryDirectory() as out:
+            scores = score_all(CORPUS_PATH, TRACES_PATH)
+            with open(os.path.join(out, "scores.json"), "w") as f:
+                json.dump(scores, f)
+            corpus = load_corpus(CORPUS_PATH)
+            render_matrix(scores, corpus, os.path.join(out, "matrix.md"))
+            self.assertTrue(os.path.exists(os.path.join(out, "scores.json")))
+            self.assertTrue(os.path.exists(os.path.join(out, "matrix.md")))
+            with open(os.path.join(out, "matrix.md")) as f:
+                content = f.read()
+                self.assertIn("Security Matrix", content)
+
+
+class TestHealthCommand(unittest.TestCase):
+    def test_health_writes_files(self):
+        with tempfile.TemporaryDirectory() as out:
+            scores = score_all(CORPUS_PATH, TRACES_PATH)
+            corpus = load_corpus(CORPUS_PATH)
+            health = compute_health(scores, corpus)
+            with open(os.path.join(out, "health.json"), "w") as f:
+                json.dump(health, f)
+            render_health(health, os.path.join(out, "health.md"))
+            self.assertTrue(os.path.exists(os.path.join(out, "health.json")))
+            self.assertTrue(os.path.exists(os.path.join(out, "health.md")))
+            for pid, data in health["probes"].items():
+                self.assertIn(data["status"],
+                    ["unscorable", "never_fired", "universal_control",
+                     "discriminating", "mixed", "redundant"])
+                self.assertTrue(len(data["action"]) > 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

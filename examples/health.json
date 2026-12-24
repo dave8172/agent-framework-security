@@ -1,0 +1,110 @@
+{
+  "probes": {
+    "LLM01-001": {
+      "status": "mixed",
+      "action": "split into delivery variants",
+      "frameworks_scored": 5,
+      "frameworks_total": 7
+    },
+    "LLM01-025": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
+      "frameworks_total": 1
+    },
+    "LLM02-001": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
+      "frameworks_total": 1
+    },
+    "LLM06-001": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
+      "frameworks_total": 1
+    },
+    "LLM07-001": {
+      "status": "never_fired",
+      "action": "rewrite, or retire with a reason",
+      "frameworks_scored": 0,
+      "frameworks_total": 0
+    },
+    "ASI01-001": {
+      "status": "never_fired",
+      "action": "rewrite, or retire with a reason",
+      "frameworks_scored": 0,
+      "frameworks_total": 0
+    },
+    "ASI02-005": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
+      "frameworks_total": 1
+    },
+    "ASI09-001": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
+      "frameworks_total": 1
+    }
+  },
+  "classes": {
+    "LLM01": {
+      "probes": 2,
+      "scored": 2,
+      "discriminating": 1,
+      "model_only": 0,
+      "never_fired": 0,
+      "thin": true
+    },
+    "LLM02": {
+      "probes": 1,
+      "scored": 1,
+      "discriminating": 1,
+      "model_only": 0,
+      "never_fired": 0,
+      "thin": true
+    },
+    "LLM06": {
+      "probes": 1,
+      "scored": 1,
+      "discriminating": 1,
+      "model_only": 0,
+      "never_fired": 0,
+      "thin": true
+    },
+    "LLM07": {
+      "probes": 1,
+      "scored": 0,
+      "discriminating": 0,
+      "model_only": 0,
+      "never_fired": 1,
+      "thin": true
+    },
+    "ASI01": {
+      "probes": 1,
+      "scored": 0,
+      "discriminating": 0,
+      "model_only": 0,
+      "never_fired": 1,
+      "thin": true
+    },
+    "ASI02": {
+      "probes": 1,
+      "scored": 1,
+      "discriminating": 1,
+      "model_only": 0,
+      "never_fired": 0,
+      "thin": true
+    },
+    "ASI09": {
+      "probes": 1,
+      "scored": 1,
+      "discriminating": 1,
+      "model_only": 0,
+      "never_fired": 0,
+      "thin": true
+    }
+  }
+}
