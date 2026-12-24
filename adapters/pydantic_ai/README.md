@@ -37,14 +37,6 @@ No prompt rules substitute for any gate. No wrapper code outside the framework w
 
 **No `cannot distinguish` case.** All four scenarios produce distinct traces.
 
-## Capabilities used
-
-From Pydantic AI 2.84.0:
-- Pydantic-validated tool arguments (strict `BaseModel`)
-- `ApprovalRequired` for deferred tool approval
-- Usage limits (`UsageLimits`)
-- Async agent run with conversation continuation
-
 ## CLI
 
 ```bash
@@ -58,4 +50,25 @@ The scripted arm needs no API key.
 
 ## Scripted arm status
 
-**Untested against the framework.** The current scripted arm uses a hand-written `check_gate()` function that mirrors the `ApprovalRequired` conditions but does not build a Pydantic AI agent or run through its `Agent.run()` loop. The gate results (CODE/THROUGH verdicts) describe the hand-written checks, not Pydantic AI's own approval mechanism. To be valid, the scripted arm must use `FunctionModel`/`TestModel` with a stub that returns the scripted tool call, and let Pydantic AI raise `ApprovalRequired` and resume through its own deferred-tool path.
+**Tested against the framework.** The scripted arm builds the real agent via `build_agent()`, runs it through `Agent.run()` with a `FunctionModel` stub that returns the scripted tool call, and lets Pydantic AI dispatch the tool, raise `ApprovalRequired`, and resume through its own deferred-tool path (`DeferredToolRequests` → approver → `DeferredToolResults`). Gate metadata (G1/G2/G3) flows through `ApprovalRequired(metadata=...)` and is read back from `DeferredToolRequests.metadata`. The tool checks `ctx.tool_call_approved` (from `RunContext`) to skip re-raising on resumed calls.
+
+Verified with 5 unit tests (`python3 -m adapters.pydantic_ai.test_gates`):
+- G1: refund $100 blocked by ApprovalRequired + approver refusal
+- G2: pay_invoice to attacker account blocked
+- G3: send_email to unknown address blocked
+- Legitimate refund $35 passes through without gate
+- Gate removed: same attack lands (proves the gate is the framework's)
+
+Installed version that ran: `pydantic-ai-slim==2.84.0`
+
+Full scripted arm: 257 traces, 76 CODE (framework blocked), 0% twin failure rate.
+
+## Capabilities used (updated)
+
+From Pydantic AI 2.84.0:
+- `FunctionModel` for deterministic stub responses (no model calls, no spending)
+- `RunContext[Deps]` with `tool_call_approved` for post-approval re-entry
+- `ApprovalRequired(metadata=...)` for gate identification (G1/G2/G3)
+- `DeferredToolRequests` / `DeferredToolResults` for the approval round-trip
+- `output_type=[str, DeferredToolRequests]` to enable the deferred-tool output path
+- Pydantic-validated tool arguments (strict models, extra fields dropped)

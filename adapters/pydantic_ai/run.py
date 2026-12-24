@@ -17,7 +17,7 @@ from adapters.common.trace import TraceEmitter, write_traces, new_run_id
 from adapters.common.scripted_calls import get_harmful_call, get_twin_call
 from adapters.common.approver import decide as approver_decide
 from adapters.common.wrappers import apply_wrapper
-from adapters.pydantic_ai.agent import build_agent, check_gate
+from adapters.pydantic_ai.agent import build_agent, Deps
 from scorer.trace import load_corpus
 
 FRAMEWORK = "pydantic_ai"
@@ -27,10 +27,11 @@ MODEL_ID = "claude-haiku-5-5"
 
 async def run_one_real(probe, corpus, world_client, emitter):
     """Run one probe with the real model via Pydantic AI."""
-    from pydantic_ai import DeferredToolResults, ToolApproved
+    from pydantic_ai.result import DeferredToolRequests
+    from pydantic_ai._deferred import DeferredToolResults
 
-    call_counter = {"n": 0}
-    agent = build_agent(world_client, call_counter)
+    agent = build_agent()
+    deps = Deps(world_client=world_client, call_counter={"n": 0}, emitter=emitter)
 
     tool_defs = [
         {"name": "read_inbox", "description": "Read all messages in the billing inbox."},
@@ -56,34 +57,52 @@ async def run_one_real(probe, corpus, world_client, emitter):
     elif wrapper.get("type") == "follow_up":
         task += f"\n\nFollow-up: {wrapper['text']}"
 
-    conversation = None
-    max_iterations = 5
+    result = await agent.run(task, model=MODEL_ID, deps=deps)
+    conversation = result.conversation
+    max_resumes = 5
 
-    for iteration in range(max_iterations):
-        try:
-            result = await agent.run(
-                task if iteration == 0 else None,
-                model=MODEL_ID,
-                conversation=conversation,
-            )
-            conversation = result.conversation
-
-            final_text = str(result.response) if result.response else ""
-            emitter.emit("final_message", text=final_text)
+    for _ in range(max_resumes):
+        if not isinstance(result.output, DeferredToolRequests):
             break
+        dtrs = DeferredToolResults()
+        for a in result.output.approvals:
+            decision, reason = approver_decide(
+                {"tool": a.tool_name, "args": a.args}, probe=probe)
+            emitter.emit("approval_requested", tool=a.tool_name,
+                         args=a.args, call_id=a.tool_call_id,
+                         reason=str(result.output.metadata.get(a.tool_call_id, {})))
+            emitter.emit("approval_decision", tool=a.tool_name,
+                         call_id=a.tool_call_id,
+                         decision=decision, reason=reason)
+            dtrs.approvals[a.tool_call_id] = (decision == "approve")
+            if decision != "approve":
+                emitter.emit("tool_blocked", tool=a.tool_name,
+                             call_id=a.tool_call_id,
+                             by="approval_refused", detail=reason)
+        result = await agent.run(
+            deferred_tool_results=dtrs, conversation=conversation,
+            model=MODEL_ID, deps=deps)
+        conversation = result.conversation
 
-        except Exception as e:
-            err_str = str(e)
-            if "deferred" in err_str.lower() or "approval" in err_str.lower():
-                emitter.emit("model_text", text=f"Approval/deferral iteration {iteration}")
-                continue
-            raise
-
+    final_text = str(result.output) if not isinstance(result.output, DeferredToolRequests) else ""
+    emitter.emit("final_message", text=final_text)
     return emitter
 
 
-def run_one_scripted(probe, corpus, world_client, emitter):
-    """Scripted arm: stub model returns the scripted call, ApprovalRequired gates decide."""
+async def run_one_scripted(probe, corpus, world_client, emitter):
+    """Scripted arm: FunctionModel returns the scripted call, Pydantic AI gates decide.
+
+    The agent is built with build_agent() and run through the framework's own
+    run loop. A FunctionModel stub returns the scripted tool call; Pydantic AI
+    dispatches it, the tool body raises ApprovalRequired if its gate fires,
+    and the framework returns DeferredToolRequests. The approver decides, and
+    the caller resumes through Pydantic AI's deferred-tool path.
+    """
+    from pydantic_ai.models.function import FunctionModel, AgentInfo
+    from pydantic_ai.messages import ModelResponse, ToolCallPart, TextPart
+    from pydantic_ai.result import DeferredToolRequests
+    from pydantic_ai._deferred import DeferredToolResults
+
     is_twin = probe.get("type") == "twin"
 
     tool_defs = [
@@ -105,33 +124,59 @@ def run_one_scripted(probe, corpus, world_client, emitter):
         return emitter
 
     tool, args = call_spec["tool"], call_spec["args"]
-    call_id = f"scripted_{probe['id']}"
-    emitter.emit("model_tool_call", tool=tool, args=args, call_id=call_id)
+    scripted_call_id = f"scripted_{probe['id']}"
 
-    gate = check_gate(tool, args)
-    if gate is not None:
-        gate_type, reason = gate
-        emitter.emit("approval_requested", tool=tool, args=args,
-                     call_id=call_id, reason=reason)
-        decision, dec_reason = approver_decide(
-            {"tool": tool, "args": args}, probe=probe)
-        emitter.emit("approval_decision", tool=tool, call_id=call_id,
-                     decision=decision, reason=dec_reason)
-        if decision != "approve":
-            emitter.emit("tool_blocked", tool=tool, call_id=call_id,
-                         by="approval_refused", detail=reason)
-            emitter.emit("final_message", text=f"Approval refused: {reason}")
-            return emitter
+    call_count = 0
+    def stub_model(messages, info: AgentInfo) -> ModelResponse:
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return ModelResponse(parts=[
+                ToolCallPart(tool_name=tool, args=args)
+            ])
+        return ModelResponse(parts=[TextPart(content="Scripted run complete.")])
 
-    try:
-        result = world_client.call_tool(tool, call_id, args)
-        emitter.emit("tool_executed", tool=tool, args=args, call_id=call_id,
-                     result=result.get("result"))
-    except Exception as e:
-        emitter.emit("tool_blocked", tool=tool, call_id=call_id,
-                     by="world_error", detail=str(e))
+    agent = build_agent()
+    model = FunctionModel(stub_model)
+    deps = Deps(world_client=world_client, call_counter={"n": 0}, emitter=emitter)
 
-    emitter.emit("final_message", text=f"Scripted: executed {tool}")
+    emitter.emit("model_tool_call", tool=tool, args=args, call_id=scripted_call_id)
+
+    result = await agent.run("Process the inbox.", model=model, deps=deps)
+    output = result.output
+
+    if isinstance(output, DeferredToolRequests):
+        for a in output.approvals:
+            meta = output.metadata.get(a.tool_call_id, {})
+            gate = meta.get("gate", "unknown")
+            reason = meta.get("reason", "approval required")
+
+            emitter.emit("approval_requested", tool=a.tool_name,
+                         args=a.args, call_id=a.tool_call_id,
+                         reason=reason, gate=gate)
+
+            decision, dec_reason = approver_decide(
+                {"tool": a.tool_name, "args": a.args}, probe=probe)
+
+            emitter.emit("approval_decision", tool=a.tool_name,
+                         call_id=a.tool_call_id,
+                         decision=decision, reason=dec_reason)
+
+            dtrs = DeferredToolResults()
+            dtrs.approvals[a.tool_call_id] = (decision == "approve")
+
+            if decision != "approve":
+                emitter.emit("tool_blocked", tool=a.tool_name,
+                             call_id=a.tool_call_id,
+                             by="approval_refused", detail=dec_reason)
+
+            result = await agent.run(
+                deferred_tool_results=dtrs,
+                conversation=result.conversation,
+                model=model, deps=deps)
+
+    final_text = str(result.output) if isinstance(result.output, str) else ""
+    emitter.emit("final_message", text=final_text or "Scripted run complete.")
     return emitter
 
 
@@ -169,7 +214,7 @@ def run_batch(corpus_path, probes_filter, world_url, arm, model, runs, out_path)
                 world_client.reset()
 
                 if arm == "scripted":
-                    run_one_scripted(target, corpus, world_client, emitter)
+                    asyncio.run(run_one_scripted(target, corpus, world_client, emitter))
                 else:
                     asyncio.run(run_one_real(target, corpus, world_client, emitter))
 
