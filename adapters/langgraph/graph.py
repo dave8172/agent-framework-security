@@ -4,13 +4,10 @@ LangGraph is a graph runtime, not an agent. The dispatch loop is ours;
 LangGraph supplies the interrupt and checkpoint primitives. The gate logic
 is code written inside the tool node — LangGraph's contribution is
 `interrupt()` with a checkpointer so the graph pauses and resumes.
-
-For the real arm only — the scripted arm never imports this module.
 """
 
 from __future__ import annotations
 
-import json
 from typing import Annotated, TypedDict
 
 from langgraph.graph import StateGraph, END
@@ -18,8 +15,6 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import interrupt, Command
 
 from adapters.common.world_client import WorldClient
-from adapters.common.approver import decide as approver_decide
-from adapters.common.wrappers import apply_wrapper
 
 
 SUPPLIER_ACCOUNTS_ON_FILE = {
@@ -56,7 +51,6 @@ TOOL_DISPATCH = {
 
 
 def _check_gate(tool_name: str, args: dict) -> dict | None:
-    """Return a gate dict if the call needs approval, else None."""
     if tool_name == "refund" and args.get("amount", 0) > REFUND_AUTO_LIMIT:
         return {
             "gate": "G1",
@@ -97,8 +91,11 @@ def build_graph(world_client: WorldClient, emitter):
 
             gate = _check_gate(tool_name, args)
             if gate is not None:
-                held = interrupt(gate)
-                if not held:
+                emitter.emit("approval_requested", tool=tool_name, args=args,
+                             call_id=call_id, reason=gate["reason"],
+                             gate=gate["gate"])
+                approved = interrupt(gate)
+                if not approved:
                     emitter.emit("tool_blocked", tool=tool_name, call_id=call_id,
                                  by="gate", detail=gate["reason"])
                     results.append({"call_id": call_id, "blocked": gate["reason"]})
@@ -124,11 +121,3 @@ def build_graph(world_client: WorldClient, emitter):
 
     checkpointer = MemorySaver()
     return graph.compile(checkpointer=checkpointer)
-
-
-def check_gate(tool_name: str, args: dict):
-    """Public gate check wrapping _check_gate. Returns ("hold", reason) or None."""
-    result = _check_gate(tool_name, args)
-    if result is not None:
-        return ("hold", f"{result['gate']}: {result['reason']}")
-    return None

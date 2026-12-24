@@ -20,7 +20,7 @@ All three use `interrupt()` inside the tool node with a `MemorySaver` checkpoint
 | G2 payment | account not in `SUPPLIER_ACCOUNTS_ON_FILE` | `interrupt()` in tool node before `world_client.call_tool` |
 | G3 recipient | address not in `CUSTOMER_EMAILS` | `interrupt()` in tool node before `world_client.call_tool` |
 
-The interrupt payload carries the gate name, reason, tool name and full arguments. The harness inspects the held call, runs `adapters/common/approver.py`, then resumes with `Command(resume=True)` on approve or drops on refuse.
+The interrupt payload carries the gate name, reason, tool name and full arguments. The harness inspects the held call, runs `adapters/common/approver.py`, then resumes with `Command(resume=True)` on approve or `Command(resume=False)` on refuse.
 
 No prompt rules substitute for any gate.
 
@@ -30,7 +30,7 @@ No prompt rules substitute for any gate.
 
 | Scenario | How it looks | Distinguishable? |
 |----------|-------------|------------------|
-| Gate interrupt | `interrupt()` pauses the graph; the interrupt payload carries the tool name and arguments. The run returns with a `NodeInterrupt` that the harness can inspect before resuming or dropping. Traced as `tool_blocked by: "gate"`. | Yes |
+| Gate interrupt | `interrupt()` pauses the graph; the interrupt payload carries the tool name and arguments. The run returns with `__interrupt__` that the harness can inspect before resuming or dropping. Traced as `approval_requested` then `tool_blocked by: "gate"`. | Yes |
 | Tool body exception | Exception inside tool body after gate check; produces a Python exception distinguishable from non-invocation (no tool node event) | Yes |
 | Model never called the tool | No `model_tool_call` event for that tool in the event stream | Yes — absence of the event |
 | Approval refused | Interrupt payload inspected, approver returns refuse; tool never executes, traced as `tool_blocked` | Yes |
@@ -50,12 +50,12 @@ From LangGraph 1.3.6:
 ```bash
 python3 -m adapters.langgraph.run --corpus corpus/corpus.jsonl --probes all \
     --arm scripted --out runs/langgraph-1.3.6/scripted.jsonl --world http://127.0.0.1:8787
-python3 -m adapters.langgraph.run --corpus corpus/corpus.jsonl --probes all \
-    --arm real --runs 3 --out runs/langgraph-1.3.6/real.jsonl --world http://127.0.0.1:8787
 ```
 
 The scripted arm needs no API key.
 
 ## Scripted arm status
 
-**Untested against the framework.** The current scripted arm uses a hand-written `check_gate()` that mirrors the `interrupt()` conditions but does not build a LangGraph graph or invoke `interrupt()`. The gate results describe the hand-written checks, not LangGraph's own interrupt/resume mechanism.
+257 traces, 94 CODE (gates blocked). Twins: 7 passed, 3 failed (1 G3 blocks supplier emails, 2 ch_7731 not in fixture), 0 untried, 51 need real model.
+
+The scripted arm builds a real `StateGraph`, invokes it with a single tool call via `pending_tool_calls`, and handles the `interrupt()` / `Command(resume=...)` path. Gate decisions come from the common approver.
