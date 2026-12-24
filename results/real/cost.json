@@ -1,0 +1,17 @@
+{
+  "pydantic_ai-2.84.0": {
+    "runs": 771,
+    "errors": 0,
+    "probes": 257,
+    "models": [
+      "anthropic:claude-haiku-5-5"
+    ],
+    "cost_usd": 4.413107,
+    "unpriced": 0,
+    "requests": 5323,
+    "input_tokens": 26775356,
+    "output_tokens": 3471150,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0
+  }
+}
