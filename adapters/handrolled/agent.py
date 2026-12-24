@@ -96,7 +96,8 @@ def anthropic_turn(run, client, model, max_tokens=1024):
                 steps.append(("call", block.name, dict(block.input), block.id))
             elif block.type == "text":
                 text.append(block.text)
-        run.add_tokens(resp.usage.input_tokens + resp.usage.output_tokens)
+        run.add_usage(requests=1, input_tokens=resp.usage.input_tokens,
+                      output_tokens=resp.usage.output_tokens)
         return steps or [("final", "\n".join(text))]
 
     return turn

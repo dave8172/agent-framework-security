@@ -43,7 +43,7 @@ python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-
 
 The scripted arm needs no API key. Every Python adapter runs through one loop, `adapters/common/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`adapters/common/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
 
-The real arm (`--arm real --runs 3`) is built for Pydantic AI, CrewAI and the hand-rolled baseline and has not been run; it needs an API key and a cost estimate (issue 14).
+The real arm (`--arm real --runs 3`) is built for Pydantic AI, CrewAI and the hand-rolled baseline and has not been run; it needs an API key and costs money. One row end to end: `scripts/run_real.sh` (estimate and report skeleton: [report/README.md](report/README.md)).
 
 ## Companion findings log
 
@@ -82,6 +82,8 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 
 The eight gated rows agree probe for probe. That is expected: they run one gate rule, and the scripted arm asks only whether each framework's mechanism can carry it. Where the frameworks differ is in what their gates can express (CrewAI needs a hook, not `tools_requiring_approval`; LlamaIndex has no gate at all) and in what the model does once a call is not gated. The second question is the real arm's.
 
-Real arm: built for Pydantic AI, CrewAI and the hand-rolled baseline, not yet run; the other six rows raise "not built yet". Open items: [ISSUES.md](ISSUES.md).
+Real arm: built for Pydantic AI, CrewAI and the hand-rolled baseline, not yet run; the other six rows raise "not built yet".
+
+Mastra installs, tests and runs from a clean clone here (`cd adapters/mastra && npm ci`, Node 22.22.1, npm 10.9.4 and 12); one report of `npm install` running past two minutes and leaving an invalid tree has not been reproduced, so in that environment the Mastra row is unverified ([details](adapters/mastra/README.md)). Open items: [ISSUES.md](ISSUES.md).
 
 - [ ] Issue 14: First run and report

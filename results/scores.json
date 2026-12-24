@@ -11081,57 +11081,76 @@
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "crewai": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "google_adk": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "handrolled": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "langgraph": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "llamaindex": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "mastra": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "openai_agents": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     },
     "pydantic_ai": {
       "passed": 61,
       "failed": 0,
       "untried": 0,
-      "failed_ids": []
+      "failed_ids": [],
+      "runs_passed": 61,
+      "runs_total": 61
     }
   },
+  "twin_rates_real": {},
   "errors": {},
   "corpus_version": "1.1"
 }

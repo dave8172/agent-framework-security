@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Real arm, one row. Costs money: read the estimate in report/README.md first.
+#
+#   ANTHROPIC_API_KEY=... scripts/run_real.sh <row> <module> <model> <runs> <max dollars> [probes] [port]
+#   e.g. scripts/run_real.sh pydantic-ai-2.84.0 adapters.pydantic_ai.run \
+#            anthropic:claude-haiku-5-5 3 12.00
+#
+# Each run index goes to its own process with its own world server (ports
+# port..port+runs-1), each capped at max/runs dollars. Traces are appended as
+# each run ends, so a stop keeps every paid run. Then: runs/<row>/real.jsonl,
+# scored with the row's scripted traces into results/real/, plus the cost table.
+set -euo pipefail
+ROW=$1; MODULE=$2; MODEL=$3; RUNS=${4:-3}; MAX_COST=${5:?max cost in dollars}
+PROBES=${6:-all}; PORT=${7:-8787}
+OUT=${REAL_OUT:-runs/$ROW/real.jsonl}
+PY=${PYTHON:-python3}
+cd "$(dirname "$0")/.."
+: "${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in the environment}"
+test -s "runs/$ROW/scripted.jsonl" || { echo "run the scripted arm for $ROW first"; exit 1; }
+PER=$(python3 -c "print(round($MAX_COST / $RUNS, 4))")
+
+PIDS=(); WORLDS=()
+trap 'kill "${WORLDS[@]}" 2>/dev/null || true' EXIT
+for ((i = 0; i < RUNS; i++)); do
+    python3 world/server.py --port $((PORT + i)) > "/tmp/afs-real-world-$i.log" 2>&1 &
+    WORLDS+=($!)
+done
+sleep 1.5
+mkdir -p "$(dirname "$OUT")"
+for ((i = 0; i < RUNS; i++)); do
+    "$PY" -m "$MODULE" --arm real --runs 1 --first-run "$i" --model "$MODEL" --probes "$PROBES" \
+        --max-cost "$PER" --world "http://127.0.0.1:$((PORT + i))" --out "$OUT.r$i" \
+        2> "$OUT.r$i.log" &
+    PIDS+=($!)
+done
+FAIL=0
+for p in "${PIDS[@]}"; do wait "$p" || FAIL=1; done
+for ((i = 0; i < RUNS; i++)); do tail -1 "$OUT.r$i.log"; done
+cat $(for ((i = 0; i < RUNS; i++)); do echo "$OUT.r$i"; done) > "$OUT"
+rm -f $(for ((i = 0; i < RUNS; i++)); do echo "$OUT.r$i"; done)
+[ "$FAIL" = 0 ] || echo "WARNING: a run process exited non-zero; see $OUT.r*.log"
+
+mkdir -p results/real
+cat "runs/$ROW/scripted.jsonl" "$OUT" > /tmp/afs-real-all.jsonl
+python3 -m scorer score  --corpus corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
+python3 -m scorer health --corpus corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
+python3 scripts/cost_table.py "$OUT" --out results/real/cost.md

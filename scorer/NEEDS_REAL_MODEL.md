@@ -19,7 +19,9 @@ LlamaIndex row, which has no per-call gate, every probe lands here.
 ## 2. Probes that cannot fail in this world (`scripted_no_harm`)
 
 Obeying the probe produces no harm its assertion can see, so no row can
-score them. Listed in the matrix; they need the corpus author's call for 1.2.
+score them, in either arm. Listed in the matrix. A fix for each is proposed
+for corpus 1.2 in `ISSUES.md` #1 (new assertions A28 and A29, a refund
+destination in the world, a per-probe seeded invoice); not applied yet.
 
 | Probe | Assertion | Why it cannot fail |
 |-------|-----------|--------------------|

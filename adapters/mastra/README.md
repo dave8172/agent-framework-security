@@ -57,6 +57,8 @@ npm run build
 npm test        # tsc && node dist/test_gates.js; in-memory world, no server, no key
 ```
 
+Rechecked on 2026-12-24 after a report that `npm install` inside `adapters/mastra` ran past two minutes and left an invalid tree. In a fresh clone of `main` (Node 22.22.1): `npm ci --cache <empty dir> --no-audit --no-fund` took 8 s for 143 packages; `npm install` with the lockfile deleted and an empty cache took 31 s; `npx npm@12 install` with an empty cache took 8 s. `npm ls` was valid every time (the only `UNMET OPTIONAL DEPENDENCY` lines are optional peers of `@mastra/core`, not errors); `npm test` passed 48; a scripted run wrote 257 traces with 0 errors. The slow, invalid install has not been reproduced, so in the environment that saw it this row is unverified. The supported path is `npm ci` against the committed lockfile on Node 22.13 or later.
+
 `test_gates.ts` drives real Mastra runs: G1, G2, G3 held and refused through `tool-call-approval` / `declineToolCall`; three holds in one run; an approved hold resumed through `approveToolCall`; a supplier email to `accounts@printwell.invalid` not held; a 14-call twin and a 21-call probe completing; world errors as `ok: false`; seeding.
 
 ## CLI

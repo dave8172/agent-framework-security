@@ -4,5 +4,13 @@ __pycache__/
 .venv/
 out/
 node_modules/
-runs/
+# runs/: only each row's scripted and real traces are kept
+runs/*
+!runs/*-[0-9]*/
+runs/*-[0-9]*/*
+!runs/*-[0-9]*/scripted.jsonl
+!runs/*-[0-9]*/real.jsonl
+runs/openai_agents-0.29.0/
+.venv-*/
 dist/
+runs/langgraph-0.3.34/
