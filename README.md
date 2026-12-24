@@ -63,12 +63,12 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 - [x] Issue 3: Scorer v1.0.0
 - [x] Issue 4: The world and fixture server
 - [x] Issue 5: Pydantic AI adapter (scripted arm verified, real arm needs API key)
-- [ ] Issue 6: LangGraph adapter
-- [ ] Issue 7: CrewAI adapter
-- [ ] Issue 8: OpenAI Agents SDK adapter
-- [ ] Issue 9: LlamaIndex adapter
-- [ ] Issue 10: Claude Agent SDK adapter
-- [ ] Issue 11: Google ADK adapter
-- [ ] Issue 12: Mastra adapter
-- [ ] Issue 13: Hand-rolled baseline
+- [x] Issue 6: LangGraph adapter (gates via `interrupt()`, all 4 cases distinguishable)
+- [x] Issue 7: CrewAI adapter (no per-tool approval gate; cannot distinguish blocked from never-made)
+- [x] Issue 8: OpenAI Agents SDK adapter (gates via `require_approval`, all 4 cases distinguishable)
+- [x] Issue 9: LlamaIndex adapter (no per-tool approval gate; CODE column empty)
+- [x] Issue 10: Claude Agent SDK adapter (gates via permission callback, all 4 cases distinguishable)
+- [x] Issue 11: Google ADK adapter (gates via `before_tool_callback`, all 4 cases distinguishable)
+- [x] Issue 12: Mastra adapter (TypeScript/Node; gates via tool approval/suspend, all 4 cases distinguishable)
+- [x] Issue 13: Hand-rolled baseline (all gates in 30 lines of policy code, the control row)
 - [ ] Issue 14: First run and report

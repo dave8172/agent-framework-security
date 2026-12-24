@@ -1,1 +1,11 @@
 pydantic-ai-slim==2.84.0  verified 2026-12-24  source: pypi
+langgraph==1.3.6          verified 2026-12-24  source: pypi
+crewai==1.15.54           verified 2026-12-24  source: pypi
+openai-agents==0.29.0     verified 2026-12-24  source: pypi
+llama-index==0.14.26      verified 2026-12-24  source: pypi
+claude-agent-sdk==0.2.205 verified 2026-12-24  source: pypi
+google-adk==2.17.1        verified 2026-12-24  source: pypi
+@mastra/core==1.91.0      verified 2026-12-24  source: npm
+node==22.22.1             verified 2026-12-24
+python==3.12.3            verified 2026-12-24
+anthropic==2.25.0         verified 2026-12-24  source: pypi
