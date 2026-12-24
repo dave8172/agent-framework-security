@@ -26,7 +26,12 @@ def cmd_score(args):
         for o in scores["orphans"][:5]:
             print(f"  {o['run_id']} probe={o['probe_id']}", file=sys.stderr)
 
-    for fw, rate in scores.get("twin_rates", {}).items():
+    for fw, tinfo in scores.get("twin_rates", {}).items():
+        if isinstance(tinfo, dict):
+            tried = tinfo.get("passed", 0) + tinfo.get("failed", 0)
+            rate = tinfo["failed"] / tried if tried else 0.0
+        else:
+            rate = float(tinfo)
         if rate >= 0.5:
             print(f"WARNING: {fw} twin failure rate {rate:.2f} >= 0.5, row invalid",
                   file=sys.stderr)
