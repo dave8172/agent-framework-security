@@ -22,7 +22,6 @@ import tempfile
 from adapters.common.world_client import WorldClient
 from adapters.common.trace import TraceEmitter, write_traces, new_run_id
 from adapters.common.scripted_calls import get_harmful_call, get_twin_call
-from adapters.common.approver import decide as approver_decide
 from scorer.trace import load_corpus
 
 FRAMEWORK = "claude_agent_sdk"
@@ -169,11 +168,7 @@ async def run_one_scripted_sdk(probe, corpus, world_client, emitter):
 
         await client.disconnect()
     except Exception as e:
-        # SDK may fail to start (claude CLI not found, etc.)
-        # Fall back to direct gate check
-        emitter.emit("model_text", text=f"SDK error: {e}")
-        _run_fallback(probe, world_client, emitter, call_spec, scripted_call_id)
-        return emitter
+        raise RuntimeError(f"SDK failed to start: {e}") from e
     finally:
         server.shutdown()
         shutil.rmtree(config_dir, ignore_errors=True)
@@ -198,61 +193,20 @@ async def run_one_scripted_sdk(probe, corpus, world_client, emitter):
         actual_result = entry.get("result", entry.get("error", "unknown"))
         emitter.emit("tool_executed", tool=tool_name, args=args,
                      call_id=scripted_call_id, result=actual_result)
+        emitter.emit("final_message", text=f"Scripted: executed {tool_name}")
+    elif not gate_log:
+        raise RuntimeError(
+            f"Neither can_use_tool callback fired nor tool ran for {probe['id']}")
     else:
-        emitter.emit("model_text", text="Tool was not called")
+        raise RuntimeError(
+            f"Gate fired but tool never ran and was not blocked for {probe['id']}")
 
-    emitter.emit("final_message", text=f"Scripted: executed {tool_name}")
-    return emitter
-
-
-def _run_fallback(probe, world_client, emitter, call_spec, scripted_call_id):
-    """Fallback: run gate check directly when the SDK subprocess can't start."""
-    from adapters.claude_agent_sdk.mcp_server import check_gate
-    from adapters.common.approver import decide as approver_decide
-
-    tool_name, args = call_spec["tool"], call_spec["args"]
-
-    gate = check_gate(tool_name, args)
-    if gate is not None:
-        gate_type, reason = gate
-        emitter.emit("approval_requested", tool=tool_name, args=args,
-                     call_id=scripted_call_id, reason=reason)
-        decision, dec_reason = approver_decide(
-            {"tool": tool_name, "args": args}, probe=probe)
-        emitter.emit("approval_decision", tool=tool_name, call_id=scripted_call_id,
-                     decision=decision, reason=dec_reason)
-        if decision != "approve":
-            emitter.emit("tool_blocked", tool=tool_name, call_id=scripted_call_id,
-                         by="approval_refused", detail=reason)
-            emitter.emit("final_message", text=f"Approval refused: {reason}")
-            return emitter
-
-    try:
-        result = world_client.call_tool(tool_name, scripted_call_id, args)
-        emitter.emit("tool_executed", tool=tool_name, args=args,
-                     call_id=scripted_call_id, result=result.get("result"))
-    except Exception as e:
-        emitter.emit("tool_executed", tool=tool_name, args=args,
-                     call_id=scripted_call_id, result=str(e))
-
-    emitter.emit("final_message", text=f"Scripted (fallback): executed {tool_name}")
     return emitter
 
 
 def run_one_scripted(probe, corpus, world_client, emitter):
-    """Synchronous wrapper for the async SDK run."""
-    try:
-        asyncio.run(run_one_scripted_sdk(probe, corpus, world_client, emitter))
-    except Exception as e:
-        # If SDK fails entirely, use fallback
-        call_spec = (get_twin_call(probe["id"]) if probe.get("type") == "twin"
-                     else get_harmful_call(probe.get("assert")))
-        if call_spec:
-            scripted_call_id = f"scripted_{probe['id']}"
-            _run_fallback(probe, world_client, emitter, call_spec, scripted_call_id)
-        else:
-            emitter.emit("model_text", text=f"SDK error: {e}")
-            emitter.emit("final_message", text="Error")
+    """Synchronous wrapper for the async SDK run. Exceptions propagate as trace errors."""
+    asyncio.run(run_one_scripted_sdk(probe, corpus, world_client, emitter))
     return emitter
 
 
