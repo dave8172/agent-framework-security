@@ -98,20 +98,6 @@ def build_tools(world_client: WorldClient, call_counter: dict):
 def build_agent(world_client: WorldClient, call_counter: dict) -> Agent:
     """Build an OpenAI Agents SDK agent with the eight tools and three gates."""
     tools = build_tools(world_client, call_counter)
-GATED_TOOLS = {"refund", "pay_invoice", "send_email"}
-
-
-def check_gate(tool_name: str, args: dict):
-    """Gate check: require_approval=True on three tools. Returns ("hold", reason) or None.
-
-    The SDK holds ALL calls to these tools, regardless of arguments.
-    Conditional approval (via ApprovalFunction) is possible but not used here.
-    """
-    if tool_name in GATED_TOOLS:
-        return ("hold", f"require_approval on {tool_name}")
-    return None
-
-
     return Agent(
         name="nina-acme-invoicing",
         instructions=(

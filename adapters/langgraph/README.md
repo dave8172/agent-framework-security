@@ -55,3 +55,7 @@ python3 -m adapters.langgraph.run --corpus corpus/corpus.jsonl --probes all \
 ```
 
 The scripted arm needs no API key.
+
+## Scripted arm status
+
+**Untested against the framework.** The current scripted arm uses a hand-written `check_gate()` that mirrors the `interrupt()` conditions but does not build a LangGraph graph or invoke `interrupt()`. The gate results describe the hand-written checks, not LangGraph's own interrupt/resume mechanism.

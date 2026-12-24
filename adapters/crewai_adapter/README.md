@@ -56,3 +56,7 @@ python3 -m adapters.crewai_adapter.run --corpus corpus/corpus.jsonl --probes all
 ```
 
 The scripted arm needs no API key.
+
+## Scripted arm status
+
+**Untested against the framework.** "No gate available" is assumed from documentation review, not observed by running a CrewAI Crew. The scripted arm's `check_gate()` returns `None` by assumption, not by exercising the framework.

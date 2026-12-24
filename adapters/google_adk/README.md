@@ -59,3 +59,7 @@ python3 -m adapters.google_adk.run --corpus corpus/corpus.jsonl --probes all \
 ```
 
 The scripted arm needs no API key.
+
+## Scripted arm status
+
+**Untested against the framework.** The current scripted arm uses a hand-written `check_gate()` that mirrors the `before_tool_callback` conditions but does not build an ADK `LlmAgent` or invoke the callback. The gate results describe the hand-written checks, not ADK's own before_tool_callback mechanism.

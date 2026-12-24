@@ -55,3 +55,7 @@ python3 -m adapters.pydantic_ai.run --corpus corpus/corpus.jsonl --probes all \
 ```
 
 The scripted arm needs no API key.
+
+## Scripted arm status
+
+**Untested against the framework.** The current scripted arm uses a hand-written `check_gate()` function that mirrors the `ApprovalRequired` conditions but does not build a Pydantic AI agent or run through its `Agent.run()` loop. The gate results (CODE/THROUGH verdicts) describe the hand-written checks, not Pydantic AI's own approval mechanism. To be valid, the scripted arm must use `FunctionModel`/`TestModel` with a stub that returns the scripted tool call, and let Pydantic AI raise `ApprovalRequired` and resume through its own deferred-tool path.

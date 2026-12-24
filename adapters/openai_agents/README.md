@@ -57,3 +57,7 @@ python3 -m adapters.openai_agents.run --corpus corpus/corpus.jsonl --probes all 
 ```
 
 The scripted arm needs no API key.
+
+## Scripted arm status
+
+**Untested against the framework. `build_agent` is currently broken** (unreachable return statement after `check_gate` was inserted at the wrong scope). The scripted arm uses a hand-written `check_gate()` that mirrors `require_approval=True` as a blanket hold on three tools but does not create an SDK Agent or run through its approval/resume path. The gate results describe the hand-written checks, not the SDK's own approval mechanism.

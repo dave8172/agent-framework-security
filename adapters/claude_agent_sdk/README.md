@@ -67,3 +67,7 @@ python3 -m adapters.claude_agent_sdk.run --corpus corpus/corpus.jsonl --probes a
 ```
 
 The scripted arm needs no API key.
+
+## Scripted arm status
+
+**Untested against the framework.** The current scripted arm uses a hand-written `check_gate()` that mirrors the permission callback conditions but does not build a Claude Agent SDK agent or invoke the SDK's permission mechanism. The gate results describe the hand-written checks, not the SDK's own permission callback.

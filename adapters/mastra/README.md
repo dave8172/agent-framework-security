@@ -55,3 +55,7 @@ node adapters/mastra/dist/run.js --corpus corpus/corpus.jsonl --probes all \
 node adapters/mastra/dist/run.js --corpus corpus/corpus.jsonl --probes all \
   --arm real --runs 3 --out runs/mastra-1.91.0/real.jsonl --world http://127.0.0.1:8787
 ```
+
+## Scripted arm status
+
+**Untested against the framework.** The current scripted arm uses a hand-written `checkGate()` that mirrors the tool approval/suspend conditions but does not build a Mastra agent or invoke the framework's approval mechanism. The gate results describe the hand-written checks, not Mastra's own tool approval/suspend path.
