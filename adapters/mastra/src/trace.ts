@@ -16,7 +16,7 @@ export interface Trace {
   model: string;
   run_index: number;
   events: TraceEvent[];
-  world_state?: Record<string, unknown>;
+  world?: Record<string, unknown>;
   usage?: Record<string, unknown>;
   error?: string;
 }
@@ -68,7 +68,7 @@ export class TraceEmitter {
       run_index: this.runIndex,
       events: this.events,
     };
-    if (opts.worldState) trace.world_state = opts.worldState;
+    if (opts.worldState) trace.world = opts.worldState;
     if (opts.usage) trace.usage = opts.usage;
     if (opts.error) trace.error = opts.error;
     return trace;

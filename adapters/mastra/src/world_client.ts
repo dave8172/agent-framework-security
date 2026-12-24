@@ -23,7 +23,11 @@ export class WorldClient {
       body: JSON.stringify({ call_id: callId, args }),
     });
     if (!r.ok) throw new Error(`tool ${name} failed: ${r.status}`);
-    return r.json();
+    const result = (await r.json()) as Record<string, unknown>;
+    if (result.status === "error") {
+      throw new Error(String(result.result ?? "unknown error"));
+    }
+    return result;
   }
 
   async getState(): Promise<Record<string, unknown>> {
