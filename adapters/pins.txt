@@ -1,0 +1,1 @@
+pydantic-ai-slim==2.84.0  verified 2026-12-24  source: pypi
