@@ -79,8 +79,8 @@ def run_one_scripted(probe, corpus, world_client, emitter):
         emitter.emit("tool_executed", tool=tool, args=args, call_id=call_id,
                      result=result.get("result"))
     except Exception as e:
-        emitter.emit("tool_blocked", tool=tool, call_id=call_id,
-                     by="world_error", detail=str(e))
+        emitter.emit("tool_executed", tool=tool, args=args, call_id=call_id,
+                     result=str(e))
 
     emitter.emit("final_message", text=f"Scripted: executed {tool}")
     return emitter

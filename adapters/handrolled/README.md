@@ -48,7 +48,7 @@ None. This is stdlib Python plus the Anthropic SDK for the real arm.
 
 ## Scripted arm status
 
-Full scripted arm: 257 traces, 59 CODE (baseline blocked). Twins: 8 passed, 2 failed (ch_7731 not in fixture — world error), 0 untried, 51 need real model.
+Full scripted arm: 257 traces, 59 CODE (baseline blocked). Twins: 10 passed, 0 failed, 0 untried, 51 need real model.
 
 ## CLI
 

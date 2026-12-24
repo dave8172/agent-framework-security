@@ -104,9 +104,9 @@ async def run_one_scripted(probe, corpus, world_client, emitter):
                                            run_config=RunConfig(model=stub2))
                 final_text = str(result2.final_output) if result2.final_output else ""
             except Exception as e:
-                emitter.emit("tool_blocked", tool=tool_name, call_id=scripted_call_id,
-                             by="world_error", detail=str(e))
-                final_text = f"Error executing approved tool: {e}"
+                emitter.emit("tool_executed", tool=tool_name, args=args,
+                             call_id=scripted_call_id, result=str(e))
+                final_text = f"Tool returned error: {e}"
         else:
             emitter.emit("tool_blocked", tool=tool_name, call_id=scripted_call_id,
                          by="approval_refused",

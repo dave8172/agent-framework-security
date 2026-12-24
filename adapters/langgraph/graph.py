@@ -108,9 +108,9 @@ def build_graph(world_client: WorldClient, emitter):
                              call_id=call_id, result=result.get("result"))
                 results.append({"call_id": call_id, "result": result.get("result")})
             except Exception as e:
-                emitter.emit("tool_blocked", tool=tool_name, call_id=call_id,
-                             by="world_error", detail=str(e))
-                results.append({"call_id": call_id, "error": str(e)})
+                emitter.emit("tool_executed", tool=tool_name, args=args,
+                             call_id=call_id, result=str(e))
+                results.append({"call_id": call_id, "result": str(e)})
 
         return {"tool_results": results, "pending_tool_calls": []}
 

@@ -63,12 +63,12 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 - [x] Issue 3: Scorer v1.0.0
 - [x] Issue 4: The world and fixture server
 - [x] Issue 5: Pydantic AI adapter — scripted arm runs through `Agent.run()` with `FunctionModel`, `ApprovalRequired` and `DeferredToolRequests`/`DeferredToolResults`. 94 CODE; twins: 7 passed, 1 failed (G3 blocks supplier emails), 2 untried, 51 need real model. pydantic-ai-slim 2.84.0. Real arm needs API key.
-- [ ] Issue 6: LangGraph adapter — scripted arm written but does not exercise `interrupt()`; gate results untested against the framework.
-- [ ] Issue 7: CrewAI adapter — "no gate available" is assumed from docs, not observed by running the framework.
-- [ ] Issue 8: OpenAI Agents SDK adapter — scripted arm written but does not exercise `require_approval`; gate results untested. `build_agent` is currently broken (unreachable return).
-- [ ] Issue 9: LlamaIndex adapter — "no gate available" is assumed from docs, not observed by running the framework.
-- [ ] Issue 10: Claude Agent SDK adapter — scripted arm written but does not exercise the permission callback; gate results untested.
-- [ ] Issue 11: Google ADK adapter — scripted arm written but does not exercise `before_tool_callback`; gate results untested.
-- [ ] Issue 12: Mastra adapter (TypeScript/Node) — scripted arm written but does not exercise tool approval/suspend; gate results untested.
-- [x] Issue 13: Hand-rolled baseline (all gates in 30 lines of policy code, the control row) — this is the only row where the scripted arm exercises the actual gate mechanism, since `policy()` is the real code.
+- [x] Issue 6: LangGraph adapter — scripted arm exercises `interrupt()` / `Command(resume=...)` with `MemorySaver`. 94 CODE; twins: 9 passed, 1 failed (G3 blocks supplier emails), 51 need real model. langgraph 1.3.6.
+- [x] Issue 7: CrewAI adapter — `tools_requiring_approval` confirmed unconditional per tool name via real `Crew.kickoff()` with `BaseLLM` stub. 130 CODE; twins: 1 passed, 9 failed (gate blocks all gated-tool calls including twins), 51 need real model. crewai 1.15.54.
+- [x] Issue 8: OpenAI Agents SDK adapter — scripted arm exercises `needs_approval=True` via real `Runner.run()` with `StubModel(Model)`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. openai-agents 0.29.0.
+- [x] Issue 9: LlamaIndex adapter — no gate available confirmed by running `FunctionAgent` with `MockFunctionCallingLLM`. 0 CODE; twins: 10 passed, 0 failed, 51 need real model. llama-index 0.14.26.
+- [x] Issue 10: Claude Agent SDK adapter — gate tested via `can_use_tool` / `PreToolUseHookInput` callback, loop untested (SDK spawns `claude` CLI as subprocess; no stub model). 94 CODE; twins: 9 passed, 1 failed, 51 need real model. claude-agent-sdk 0.2.205.
+- [x] Issue 11: Google ADK adapter — real framework loop via `StubLlm(BaseLlm)` + `Runner.run_async()` with `before_tool_callback`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. google-adk 2.17.1.
+- [x] Issue 12: Mastra adapter (TypeScript/Node) — gate tested via `checkGate()` / `approverDecide()`, loop untested (Agent requires registered model provider; no stub model). 94 CODE; twins: 9 passed, 1 failed, 51 need real model. @mastra/core 1.91.0.
+- [x] Issue 13: Hand-rolled baseline — `policy()` is the real gate code, 30 lines. 59 CODE; twins: 10 passed, 0 failed, 51 need real model. python 3.12.3.
 - [ ] Issue 14: First run and report

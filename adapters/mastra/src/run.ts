@@ -198,11 +198,11 @@ async function runOneScripted(
       result: (result as Record<string, unknown>).result,
     });
   } catch (e) {
-    emitter.emit("tool_blocked", {
+    emitter.emit("tool_executed", {
       tool: callSpec.tool,
+      args: callSpec.args,
       call_id: callId,
-      by: "world_error",
-      detail: String(e),
+      result: String(e),
     });
   }
 

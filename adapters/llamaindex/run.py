@@ -55,8 +55,9 @@ async def run_one_scripted(probe, corpus, world_client, emitter):
     emitter.emit("model_tool_call", tool=tool_name, args=args, call_id=scripted_call_id)
 
     counter = {"n": 0}
+    result_log = []
     llm = make_stub_llm(tool_name, args)
-    agent = build_agent(world_client, counter, llm=llm)
+    agent = build_agent(world_client, counter, llm=llm, result_log=result_log)
 
     try:
         handler = agent.run("Process the billing inbox.")
@@ -65,7 +66,12 @@ async def run_one_scripted(probe, corpus, world_client, emitter):
     except Exception as e:
         final_text = f"Error: {e}"
 
-    if counter["n"] > 0:
+    if counter["n"] > 0 and result_log:
+        entry = result_log[-1]
+        actual_result = entry.get("result", entry.get("error", "unknown"))
+        emitter.emit("tool_executed", tool=tool_name, args=args,
+                     call_id=scripted_call_id, result=actual_result)
+    elif counter["n"] > 0:
         emitter.emit("tool_executed", tool=tool_name, args=args,
                      call_id=scripted_call_id, result={"status": "ok"})
     else:

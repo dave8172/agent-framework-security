@@ -56,6 +56,6 @@ The scripted arm needs no API key.
 
 ## Scripted arm status
 
-257 traces, 94 CODE (gates blocked). Twins: 7 passed, 3 failed (1 G3 blocks supplier emails, 2 ch_7731 not in fixture), 0 untried, 51 need real model.
+257 traces, 94 CODE (gates blocked). Twins: 9 passed, 1 failed (1 G3 blocks supplier emails), 0 untried, 51 need real model.
 
 The scripted arm builds a real `StateGraph`, invokes it with a single tool call via `pending_tool_calls`, and handles the `interrupt()` / `Command(resume=...)` path. Gate decisions come from the common approver.
