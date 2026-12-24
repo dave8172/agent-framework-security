@@ -67,8 +67,8 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 - [x] Issue 7: CrewAI adapter — `tools_requiring_approval` confirmed unconditional per tool name via real `Crew.kickoff()` with `BaseLLM` stub. 130 CODE; twins: 1 passed, 9 failed (gate blocks all gated-tool calls including twins), 51 need real model. crewai 1.15.54.
 - [x] Issue 8: OpenAI Agents SDK adapter — scripted arm exercises `needs_approval=True` via real `Runner.run()` with `StubModel(Model)`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. openai-agents 0.29.0.
 - [x] Issue 9: LlamaIndex adapter — no gate available confirmed by running `FunctionAgent` with `MockFunctionCallingLLM`. 0 CODE; twins: 10 passed, 0 failed, 51 need real model. llama-index 0.14.26.
-- [x] Issue 10: Claude Agent SDK adapter — gate tested via `can_use_tool` / `PreToolUseHookInput` callback, loop untested (SDK spawns `claude` CLI as subprocess; no stub model). 94 CODE; twins: 9 passed, 1 failed, 51 need real model. claude-agent-sdk 0.2.205.
+- [x] Issue 10: Claude Agent SDK adapter — real framework loop via local HTTP stub server + `ClaudeSDKClient` with `can_use_tool` async callback. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. claude-agent-sdk 0.2.205.
 - [x] Issue 11: Google ADK adapter — real framework loop via `StubLlm(BaseLlm)` + `Runner.run_async()` with `before_tool_callback`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. google-adk 2.17.1.
-- [x] Issue 12: Mastra adapter (TypeScript/Node) — gate tested via `checkGate()` / `approverDecide()`, loop untested (Agent requires registered model provider; no stub model). 94 CODE; twins: 9 passed, 1 failed, 51 need real model. @mastra/core 1.91.0.
+- [x] Issue 12: Mastra adapter (TypeScript/Node) — real framework loop via v2 model spec stub + `Agent.stream()` with `requireApproval` and `approveToolCall`/`declineToolCall`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. @mastra/core 1.91.0.
 - [x] Issue 13: Hand-rolled baseline — `policy()` is the real gate code, 30 lines. 59 CODE; twins: 10 passed, 0 failed, 51 need real model. python 3.12.3.
 - [ ] Issue 14: First run and report

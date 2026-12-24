@@ -59,13 +59,11 @@ From @mastra/core 1.91.0:
 - Suspend/resume for gate enforcement
 - `declineToolCall` with reason for declined approvals
 
-## Scripted arm note — gate tested, loop untested
+## Scripted arm — real framework loop
 
-The scripted arm calls `checkGate()` directly (the same conditional logic `requireApproval` would evaluate) and passes held calls to `approverDecide()`. The test suite (`test_gates.ts`) verifies both functions with the same gate conditions.
+The scripted arm runs through the real Mastra agent loop: `Agent` with a v2 model spec stub, `requireApproval` as conditional functions, `agent.stream()` → `tool-call-approval` events → `approveToolCall()`/`declineToolCall()`. The stub model returns a `doStream` ReadableStream with tool_call events (first call) and text events (second call), so the full suspend/resume path is exercised without a live API key.
 
-**What was tried:** Mastra's `Agent` constructor requires a registered model provider. Creating an agent with `{provider: 'TEST', modelId: 'test'}` fails with "Failed to resolve model configuration". There is no stub or mock model facility; the framework needs a live provider configuration to instantiate an agent. The gate logic (`checkGate` and `approverDecide`) is the real code that `requireApproval` would evaluate, but the full agent loop with suspend/resume is not exercised in the scripted arm.
-
-The real arm (requires API key) would exercise the full Mastra agent loop with `requireApproval` and suspend/resume.
+The test suite (`test_gates.ts`) creates a real Mastra agent per test and verifies gate enforcement through the framework's own approval flow.
 
 ## CLI
 

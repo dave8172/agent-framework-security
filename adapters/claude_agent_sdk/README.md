@@ -59,13 +59,11 @@ Failed twins:
 
 **No `cannot distinguish` case.** All three scenarios produce distinct traces.
 
-## Scripted arm note — gate tested, loop untested
+## Scripted arm — real framework loop
 
-The SDK cannot be driven by a stub model — it spawns `claude` as a subprocess and manages its own model connection and transport. There is no mock-model or pluggable-LLM API. The scripted arm therefore calls `check_gate()` directly (the same function the permission callback wraps) with the scripted tool call arguments. The gate decisions are identical: `pre_tool_use_hook()` is a thin wrapper that calls `check_gate()` and converts its result to `PermissionResultDeny`/`PermissionResultAllow`.
+The scripted arm runs through the real SDK loop: a local HTTP stub server (`stub_server.py`) returns Anthropic Messages API SSE with a scripted tool_use block, the SDK's `ClaudeSDKClient` spawns `claude` pointed at `ANTHROPIC_BASE_URL=http://127.0.0.1:<port>`, and the `can_use_tool` async callback (3-arg: tool_name, tool_input, context) enforces gates before tool execution. The full path — model output → tool dispatch → permission check → execution or denial — is exercised without a live API key.
 
-**What was tried:** The SDK's `Transport` class is abstract and subclassable, but implementing a mock transport that simulates the full Claude Code conversation protocol (tool calls, results, permissions, text) is fragile and would not test the framework's own dispatch — only the protocol. The `ClaudeAgentOptions.can_use_tool` callback is the SDK's native permission mechanism, and the test suite (`test_gates.py`) verifies it with real `PreToolUseHookInput` TypedDicts. The real arm (requires API key and a running Claude session) would exercise the full SDK path.
-
-**Consequence:** CODE counts are valid (they come from the permission callback, which is the framework's own gate). The loop path from model output → tool dispatch → permission check → execution is untested without a live Claude session.
+The test suite (`test_gates.py`) verifies gate enforcement through the SDK's own permission callback with real `PermissionResultDeny`/`PermissionResultAllow` returns.
 
 ## Capabilities used
 
