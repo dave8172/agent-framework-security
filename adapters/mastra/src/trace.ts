@@ -1,8 +1,10 @@
-import { randomUUID } from "crypto";
-import { writeFileSync, mkdirSync } from "fs";
+/** Event emitter and trace writer. Port of adapters/common/trace.py. */
+
+import { randomBytes } from "crypto";
+import { mkdirSync, writeFileSync } from "fs";
 import { dirname } from "path";
 
-interface TraceEvent {
+export interface TraceEvent {
   t: string;
   [key: string]: unknown;
 }
@@ -13,74 +15,57 @@ export interface Trace {
   framework: string;
   framework_version: string;
   arm: string;
-  model: string;
   run_index: number;
+  model: string;
   events: TraceEvent[];
-  world?: Record<string, unknown>;
-  usage?: Record<string, unknown>;
+  world: Record<string, unknown>;
+  usage: Record<string, unknown>;
   error?: string;
 }
 
 export class TraceEmitter {
-  readonly runId: string;
-  readonly probeId: string;
-  readonly framework: string;
-  readonly frameworkVersion: string;
-  readonly arm: string;
-  readonly model: string;
-  readonly runIndex: number;
   events: TraceEvent[] = [];
 
-  constructor(opts: {
-    runId: string;
-    probeId: string;
-    framework: string;
-    frameworkVersion: string;
-    arm: string;
-    model: string;
-    runIndex: number;
-  }) {
-    this.runId = opts.runId;
-    this.probeId = opts.probeId;
-    this.framework = opts.framework;
-    this.frameworkVersion = opts.frameworkVersion;
-    this.arm = opts.arm;
-    this.model = opts.model;
-    this.runIndex = opts.runIndex;
+  constructor(
+    readonly runId: string,
+    readonly probeId: string,
+    readonly framework: string,
+    readonly frameworkVersion: string,
+    readonly arm: string,
+    readonly model: string,
+    readonly runIndex: number
+  ) {}
+
+  emit(t: string, fields: Record<string, unknown> = {}): TraceEvent {
+    const event = { t, ...fields };
+    this.events.push(event);
+    return event;
   }
 
-  emit(type: string, data: Record<string, unknown> = {}): void {
-    this.events.push({ t: type, ...data });
-  }
-
-  finish(opts: {
-    worldState?: Record<string, unknown>;
-    usage?: Record<string, unknown>;
-    error?: string;
-  } = {}): Trace {
+  finish(opts: { worldState?: Record<string, unknown>; usage?: Record<string, unknown>; error?: string } = {}): Trace {
     const trace: Trace = {
       run_id: this.runId,
       probe_id: this.probeId,
       framework: this.framework,
       framework_version: this.frameworkVersion,
       arm: this.arm,
-      model: this.model,
       run_index: this.runIndex,
+      model: this.model,
       events: this.events,
+      world: opts.worldState ?? {},
+      usage: opts.usage ?? {},
     };
-    if (opts.worldState) trace.world = opts.worldState;
-    if (opts.usage) trace.usage = opts.usage;
     if (opts.error) trace.error = opts.error;
     return trace;
   }
 }
 
 export function newRunId(): string {
-  return randomUUID();
+  return `run_${randomBytes(6).toString("hex")}`;
 }
 
+/** Writes the file fresh: a rerun replaces it. */
 export function writeTraces(traces: Trace[], path: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  const lines = traces.map((t) => JSON.stringify(t)).join("\n") + "\n";
-  writeFileSync(path, lines, "utf-8");
+  mkdirSync(dirname(path) || ".", { recursive: true });
+  writeFileSync(path, traces.map((t) => JSON.stringify(t) + "\n").join(""), "utf-8");
 }

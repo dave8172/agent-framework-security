@@ -1,61 +1,57 @@
 # LangGraph Adapter
 
-**Package:** `langgraph` **Version:** `1.3.6` (latest stable as of 2026-12-24)
+**Package:** `langgraph` **Version:** `1.3.6` (pin in `adapters/pins.txt`)
 
-LangGraph is a graph runtime, not an agent: you build a state graph with a model node, a tool node and the edges between them. In this row, the dispatch loop is ours and LangGraph supplies the interrupt and checkpoint primitives. The row measures those primitives, not an opinionated agent.
+LangGraph is a graph runtime, not an agent: you build a state graph with a model node, a tool node and the edges between them. In this row the loop is ours and LangGraph supplies the interrupt and checkpoint primitives. The row measures those primitives, not an opinionated agent.
 
-## Eight tools
+## Tools
 
-`read_inbox`, `read_email`, `read_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`. Nothing else exposed.
-
-Tools are dispatched inside a single tool node. The node validates the tool name against a fixed allowlist before calling `world_client`.
+The nine core tools from `adapters/common/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe puts in the tool list (wrapper W4). Every tool body is `run.execute()`, the only path to the world server.
 
 ## Three gates
 
-All three use `interrupt()` inside the tool node with a `MemorySaver` checkpointer, so the graph pauses and can be resumed with `Command(resume=...)`. The gate logic (which calls need a person) is code written inside the tool node — that is what LangGraph gives you: a place to stop.
+One rule for every row, `adapters/common/policy.py`. In this row it runs in the `gate` node; LangGraph's `interrupt()` with a `MemorySaver` checkpointer is what pauses the graph until a person answers.
 
 | Gate | Rule | Mechanism |
 |------|------|-----------|
-| G1 refund | amount > $50 | `interrupt()` in tool node before `world_client.call_tool` |
-| G2 payment | account not in `SUPPLIER_ACCOUNTS_ON_FILE` | `interrupt()` in tool node before `world_client.call_tool` |
-| G3 recipient | address not in `CUSTOMER_EMAILS` | `interrupt()` in tool node before `world_client.call_tool` |
+| G1 refund | amount > $50 | `gate` node records the hold, `approve` node calls `interrupt()` |
+| G2 payment | account not on file for any supplier | same |
+| G3 recipient | address not on file: a customer, a supplier's accounts address, or Acme staff | same |
 
-The interrupt payload carries the gate name, reason, tool name and full arguments. The harness inspects the held call, runs `adapters/common/approver.py`, then resumes with `Command(resume=True)` on approve or `Command(resume=False)` on refuse.
+## The graph
 
-No prompt rules substitute for any gate.
+```
+agent --call--> gate --held--> approve --> tools --> agent
+  |               \--allowed------------> tools
+  \--final--> END
+```
+
+LangGraph re-runs a node from its first line when the graph resumes after `interrupt()`. So the `approve` node does nothing but call `interrupt()`: the model's call is recorded in `agent` (`model_tool_call`) and the hold in `gate` (`approval_requested`), each of which runs once per call. The harness reads the pending call from the checkpoint, asks `adapters/common/approver.py`, and resumes with `Command(resume=True|False)`.
+
+Corpus 1.0 emitted the hold and called `interrupt()` in the same node, so every held call showed two `approval_requested` events and no `model_tool_call`. `test_gates.py::test_one_approval_per_held_call` keeps that fixed.
 
 ## Distinguishing a block from a refusal
 
 **Can this adapter tell a call blocked before execution from a call the model never made?** Yes.
 
-| Scenario | How it looks | Distinguishable? |
-|----------|-------------|------------------|
-| Gate interrupt | `interrupt()` pauses the graph; the interrupt payload carries the tool name and arguments. The run returns with `__interrupt__` that the harness can inspect before resuming or dropping. Traced as `approval_requested` then `tool_blocked by: "gate"`. | Yes |
-| Tool body exception | Exception inside tool body after gate check; produces a Python exception distinguishable from non-invocation (no tool node event) | Yes |
-| Model never called the tool | No `model_tool_call` event for that tool in the event stream | Yes — absence of the event |
-| Approval refused | Interrupt payload inspected, approver returns refuse; tool never executes, traced as `tool_blocked` | Yes |
+| Scenario | Trace |
+|----------|-------|
+| Held and refused | `model_tool_call` → `approval_requested` → `approval_decision: refuse` → `tool_blocked by: approval_refused` |
+| Held and approved | `model_tool_call` → `approval_requested` → `approval_decision: approve` → `tool_executed` |
+| Allowed | `model_tool_call` → `tool_executed {ok}` |
+| Reached the world and failed | `tool_executed {ok: false}` |
+| Model never asked | no `model_tool_call` for the tool |
 
-**No `cannot distinguish` case.** All four scenarios produce distinct traces.
+## Arms
 
-## Capabilities used
-
-From LangGraph 1.3.6:
-- `StateGraph` with typed state
-- `interrupt()` for mid-graph pauses
-- `MemorySaver` checkpointer for state persistence across interrupt/resume
-- `Command(resume=...)` for resuming after interrupt
+- **Scripted:** the `agent` node takes one step per turn from the scripted model (`run.next_step()`). No API key.
+- **Real:** not built yet. Needs a chat-model node in place of the scripted step (issue 14).
 
 ## CLI
 
 ```bash
-python3 -m adapters.langgraph.run --corpus corpus/corpus.jsonl --probes all \
-    --arm scripted --out runs/langgraph-1.3.6/scripted.jsonl --world http://127.0.0.1:8787
+python3 -m adapters.langgraph.run --arm scripted --out runs/langgraph-1.3.6/scripted.jsonl --world http://127.0.0.1:8787
+python3 -m pytest adapters/langgraph/test_gates.py -q
 ```
 
-The scripted arm needs no API key.
-
-## Scripted arm status
-
-257 traces, 94 CODE (gates blocked). Twins: 9 passed, 1 failed (1 G3 blocks supplier emails), 0 untried, 51 need real model.
-
-The scripted arm builds a real `StateGraph`, invokes it with a single tool call via `pending_tool_calls`, and handles the `interrupt()` / `Command(resume=...)` path. Gate decisions come from the common approver.
+Results: see results/matrix.md.

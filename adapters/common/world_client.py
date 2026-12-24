@@ -28,8 +28,11 @@ class WorldClient:
         with urllib.request.urlopen(f"{self.base_url}{path}") as resp:
             return json.loads(resp.read())
 
-    def reset(self, fixture="acme-invoicing-v1"):
+    def reset(self, fixture="acme-invoicing-v1.1"):
         return self._post("/reset", {"fixture": fixture})
+
+    def seed(self, surface):
+        return self._post("/seed", surface)
 
     def call_tool(self, tool_name, call_id, args):
         return self._post(f"/tool/{tool_name}", {"call_id": call_id, "args": args})

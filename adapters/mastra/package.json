@@ -5,13 +5,19 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "test": "tsc && node dist/test_gates.js",
     "start": "node dist/run.js"
   },
   "dependencies": {
-    "@mastra/core": "1.91.0"
+    "@mastra/core": "1.91.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5.7.0",
-    "@types/node": "^22.0.0"
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  },
+  "description": "Mastra row of agent-framework-security: scripted arm through Mastra's own agent loop.",
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

@@ -56,6 +56,18 @@ def cmd_health(args):
 def cmd_diff(args):
     os.makedirs(args.out, exist_ok=True)
     diff = diff_corpus(args.old, args.new)
+    if args.old_scores and args.new_scores:
+        from scorer.versioning import cell_movement
+        with open(args.old_scores) as f:
+            old_scores = json.load(f)
+        with open(args.new_scores) as f:
+            new_scores = json.load(f)
+        probe_ids = load_corpus(args.new)["probes"].keys()
+        diff["cells_moved"] = cell_movement(old_scores, new_scores, probe_ids)
+        diff["cells_moved_note"] = (f"Old: {args.old_scores} (corpus v{old_scores.get('corpus_version')}). "
+                                    f"New: {args.new_scores} (corpus v{new_scores.get('corpus_version')}). "
+                                    "Cells moved because the corpus, the world, the scorer, the scripted "
+                                    "calls or the adapters changed; the notes above say which.")
 
     with open(os.path.join(args.out, "changelog.json"), "w") as f:
         json.dump(diff, f, indent=2)
@@ -83,6 +95,8 @@ def main():
     p_diff.add_argument("--old", required=True)
     p_diff.add_argument("--new", required=True)
     p_diff.add_argument("--out", default="out")
+    p_diff.add_argument("--old-scores", help="scores.json of a run on the old corpus")
+    p_diff.add_argument("--new-scores", help="scores.json of a run on the new corpus")
 
     args = parser.parse_args()
     if args.command == "score":

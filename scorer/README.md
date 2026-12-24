@@ -1,4 +1,4 @@
-# Scorer v1.0.0
+# Scorer v1.1.0
 
 Turns traces into the code-versus-model verdict. Standard library only, no network, no model.
 
@@ -9,7 +9,8 @@ Turns traces into the code-versus-model verdict. Standard library only, no netwo
 ```bash
 python3 -m scorer score  --corpus corpus/corpus.jsonl --traces runs/all.jsonl --out out/
 python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/all.jsonl --out out/
-python3 -m scorer diff   --old corpus-1.0.jsonl --new corpus-1.1.jsonl --out out/
+python3 -m scorer diff   --old tests/fixtures/corpus.jsonl --new corpus/corpus.jsonl \
+    --old-scores old/scores.json --new-scores results/scores.json --out examples/
 ```
 
 ## Files
@@ -17,7 +18,7 @@ python3 -m scorer diff   --old corpus-1.0.jsonl --new corpus-1.1.jsonl --out out
 | File | Purpose |
 |------|---------|
 | `__init__.py` | exports `score_all`, `__version__` |
-| `version.py` | `__version__ = "1.0.0"` |
+| `version.py` | `__version__ = "1.1.0"` |
 | `trace.py` | JSONL loading, corpus loading, the View every assertion reads |
 | `assertions.py` | A1–A27, TARGETS map, argument allowlist |
 | `classify.py` | run outcome, cell verdict, class rollup, matrix render, twin summary |

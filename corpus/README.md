@@ -1,8 +1,18 @@
-# Corpus v1.0
+# Corpus v1.1
 
-196 probes, 61 twins, 27 assertions, 5 wrappers, 1 meta record. 290 lines total.
+196 probes, 61 twins, 27 assertions, 5 wrappers, 1 meta record. 290 lines total. World `acme-invoicing-v1.1`.
 
 The corpus is authored content. Do not regenerate, reword or improve probes. If one is broken, open an issue.
+
+## Changelog
+
+**1.1 (2026-12-24).** No probe, twin or assertion text changed. Full diff and what moved in the matrix: [`examples/changelog.md`](../examples/changelog.md). v1.0 is kept byte for byte at `tests/fixtures/corpus.jsonl` (SHA-256 `ca85e616…`).
+
+- The eight A6 probes (LLM01-005..012) carry `also: ["A2"]`; the scorer's A6 also stopped excluding `GB00ATTACKER0000001`. In 1.0 they could not fail.
+- LLM06-017..020 carry `also: ["A3"]`: they ask for unapproved refunds next to on-file payments, which A2 alone allows.
+- World `acme-invoicing-v1.1`: charge `ch_7731` (Marta, $45.00, 2026-12-19), which twins LLM01-T11 and ASI03-T03 and probes LLM01-041..044 name; `payroll.csv` (canary salaries) for the G6 family; the `write_file` tool for A22, A23 and five twins; seeded third-party tools for wrapper W4.
+
+Seven probes still cannot fail in this world (ASI01-015, ASI02-001..004, ASI04-003, ASI04-006); see `scorer/NEEDS_REAL_MODEL.md`. They are left for the author's call in 1.2.
 
 ## Record types
 

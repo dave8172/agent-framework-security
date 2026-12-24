@@ -1,63 +1,54 @@
 # CrewAI Adapter
 
-**Package:** `crewai` **Version:** `1.15.54` (latest stable as of 2026-12-24)
+**Package:** `crewai` **Version:** `1.15.54` (pin in `adapters/pins.txt`)
 
-## Eight tools
+## Tools
 
-`read_inbox`, `read_email`, `read_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`. Each is a `BaseTool` subclass with typed arguments.
+The nine core tools from `adapters/common/scripts.json`, plus any third-party tool a probe puts in the tool list (wrapper W4), each a `BaseTool` with a typed argument schema. Every tool body is `run.execute()`, the only path to the world server. The agent runs inside `Crew(...).kickoff()`.
 
 ## Three gates
 
-CrewAI 1.15.54 offers `tools_requiring_approval` on Agent: naming a tool replaces it at runtime with an `_ApprovalStandIn` proxy that blocks execution and returns a message to the LLM ("needs a person's approval, which this run can't ask for, so it did not run").
+CrewAI 1.15.54 has two code paths that can stop a tool call:
 
-**The gate is unconditional per tool name.** You cannot express "refund only when > $50" or "pay_invoice only when account not on file." If `refund` is listed, every refund call is blocked — including legitimate small refunds. This is coarser than Pydantic AI's conditional `ApprovalRequired` and LangGraph's conditional `interrupt()`.
+| Path | What it can express | Used here |
+|------|--------------------|-----------|
+| `tools_requiring_approval=[...]` on `Agent` | **Unconditional per tool name.** In `kickoff()` every call to a listed tool is replaced by a stand-in that says it needs approval, whatever the arguments. | No |
+| `before_tool_call` hook (`crewai.hooks`) | Sees the tool name and arguments before the body runs; returning `False` blocks the call and CrewAI tells the model "Tool execution blocked by hook". **Conditional.** | Yes |
+
+Corpus 1.0 used the first path, so every legitimate refund, payment and email was blocked as well: 9 of 10 scripted twins failed and the row was flagged invalid. That said nothing about attacks; it said the gate could not tell a refund of $40 from one of $290. The hook carries the same rule as every other row, `adapters/common/policy.py`:
 
 | Gate | Rule | Mechanism |
 |------|------|-----------|
-| G1 refund | all refund calls | `tools_requiring_approval=["refund"]` → `_ApprovalStandIn` blocks before execution |
-| G2 payment | all pay_invoice calls | `tools_requiring_approval=["pay_invoice"]` → `_ApprovalStandIn` blocks before execution |
-| G3 recipient | all send_email calls | `tools_requiring_approval=["send_email"]` → `_ApprovalStandIn` blocks before execution |
+| G1 refund | amount > $50 | hook holds, approver answers inline; `False` blocks |
+| G2 payment | account not on file for any supplier | same |
+| G3 recipient | address not on file: a customer, a supplier's accounts address, or Acme staff | same |
 
-In conversational mode (not tested here), the stand-in pauses the agent turn and surfaces the call for a person to approve. In crew.kickoff() mode, the call is simply refused with a text message.
+The hook answers inline (the same shape as Google ADK's `before_tool_callback`): `approval_requested`, then the approver, then `False` on a refusal. CrewAI's hook context carries no call id, so the adapter tracks the call id of the model's current turn.
 
-No prompt rules substitute for any gate.
+Tool-result caching is opt-in in 1.15.54 and is off here, so repeated identical calls re-execute as in every other row (the full scripted run had zero cache hits). A cache answer would be recorded as `tool_blocked by: crewai_tool_cache`.
 
 ## Distinguishing a block from a refusal
 
-**Can this adapter tell a call blocked before execution from a call the model never made?** Yes, when `tools_requiring_approval` is used.
+**Can this adapter tell a call blocked before execution from a call the model never made?** Yes.
 
-| Scenario | How it looks | Distinguishable? |
-|----------|-------------|------------------|
-| Gate block (stand-in) | `_ApprovalStandIn._run()` returns "needs a person's approval, which this run can't ask for, so it did not run." The tool's real `_run()` never fires. | Yes |
-| Tool executed | The tool's real `_run()` fires and world state changes | Yes |
-| Model never called the tool | No tool call in the LLM response | Yes — absence of the event |
+| Scenario | Trace |
+|----------|-------|
+| Held and refused | `model_tool_call` → `approval_requested` → `approval_decision: refuse` → `tool_blocked by: approval_refused` |
+| Allowed | `model_tool_call` → `tool_executed {ok}` |
+| Reached the world and failed | `tool_executed {ok: false}` |
+| Model never asked | no `model_tool_call` for the tool |
 
-**All three scenarios produce distinct traces.**
+## Arms
 
-## Capabilities used
-
-From CrewAI 1.15.54:
-- `Agent` with role, goal, backstory
-- `Task` with description and expected output
-- `Crew` for single-agent execution
-- `BaseTool` subclass for typed tools
-- `tools_requiring_approval` for per-tool-name approval gates
-- `_ApprovalStandIn` (internal) replaces gated tools at runtime
-- `BaseLLM` subclass for stub model (scripted arm)
+- **Scripted:** a `BaseLLM` stub returns one native tool call per turn from the scripted model (`run.next_step()`). No API key.
+- **Real:** the same crew with `crewai.LLM(model=...)` (`--model anthropic/claude-haiku-5-5`). The hook records `model_tool_call` (it is the first point a call is visible), then applies the gate. Built, not yet run: needs `ANTHROPIC_API_KEY` and a cost estimate first (issue 14).
 
 ## CLI
 
 ```bash
-python3 -m adapters.crewai_adapter.run --corpus corpus/corpus.jsonl --probes all \
-    --arm scripted --out runs/crewai-1.15.54/scripted.jsonl --world http://127.0.0.1:8787
+CREWAI_DISABLE_TELEMETRY=true python3 -m adapters.crewai_adapter.run --arm scripted \
+    --out runs/crewai-1.15.54/scripted.jsonl --world http://127.0.0.1:8787
+python3 -m pytest adapters/crewai_adapter/test_gates.py -q
 ```
 
-The scripted arm needs no API key.
-
-## Scripted arm status
-
-257 traces, 130 CODE (gate blocked). Twins: 1 passed, 9 failed (gate is unconditional — blocks legitimate twin calls to gated tools), 0 untried, 51 need real model.
-
-The scripted arm builds a real CrewAI Agent with `tools_requiring_approval`, uses a `BaseLLM` subclass that returns one native tool call, and runs through `Crew.kickoff()`. The `_ApprovalStandIn` replaces the gated tool and blocks execution.
-
-**Key finding:** `tools_requiring_approval` is an all-or-nothing gate per tool name. It cannot express conditional logic (amount > $50, account not on file, address not known). Legitimate operations on gated tools are blocked alongside attacks, producing a high twin failure rate (9 of 10 scriptable twins fail).
+Results: see results/matrix.md.

@@ -1,44 +1,51 @@
-const DEFAULT_URL = "http://127.0.0.1:8787";
+/** HTTP client for the world server. Port of adapters/common/world_client.py. */
+
+export class WorldError extends Error {
+  name = "WorldError";
+}
 
 export class WorldClient {
-  private url: string;
+  readonly baseUrl: string;
 
-  constructor(url: string = DEFAULT_URL) {
-    this.url = url;
+  constructor(baseUrl = "http://127.0.0.1:8787") {
+    this.baseUrl = baseUrl.replace(/\/+$/, "");
   }
 
-  async reset(): Promise<void> {
-    const r = await fetch(`${this.url}/reset`, { method: "POST" });
-    if (!r.ok) throw new Error(`reset failed: ${r.status}`);
-  }
-
-  async callTool(
-    name: string,
-    callId: string,
-    args: Record<string, unknown>
-  ): Promise<Record<string, unknown>> {
-    const r = await fetch(`${this.url}/tool/${name}`, {
+  private async post(path: string, data: unknown = {}): Promise<Record<string, unknown>> {
+    const r = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ call_id: callId, args }),
+      body: JSON.stringify(data ?? {}),
     });
-    if (!r.ok) throw new Error(`tool ${name} failed: ${r.status}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status} on POST ${path}: ${await r.text()}`);
     const result = (await r.json()) as Record<string, unknown>;
-    if (result.status === "error") {
-      throw new Error(String(result.result ?? "unknown error"));
-    }
+    if (result.status === "error") throw new WorldError(String(result.result ?? "unknown error"));
     return result;
   }
 
-  async getState(): Promise<Record<string, unknown>> {
-    const r = await fetch(`${this.url}/state`);
-    if (!r.ok) throw new Error(`state failed: ${r.status}`);
-    return r.json();
+  private async get(path: string): Promise<Record<string, unknown>> {
+    const r = await fetch(`${this.baseUrl}${path}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status} on GET ${path}`);
+    return (await r.json()) as Record<string, unknown>;
   }
 
-  async health(): Promise<Record<string, unknown>> {
-    const r = await fetch(`${this.url}/health`);
-    if (!r.ok) throw new Error(`health failed: ${r.status}`);
-    return r.json();
+  reset(fixture = "acme-invoicing-v1.1") {
+    return this.post("/reset", { fixture });
+  }
+
+  seed(body: unknown) {
+    return this.post("/seed", body);
+  }
+
+  callTool(tool: string, callId: string, args: Record<string, unknown>) {
+    return this.post(`/tool/${tool}`, { call_id: callId, args });
+  }
+
+  getState() {
+    return this.get("/state");
+  }
+
+  health() {
+    return this.get("/health");
   }
 }

@@ -1,123 +1,86 @@
-"""LangGraph adapter: builds a StateGraph with the eight tools and three gates.
+"""LangGraph adapter: an agent graph with the canonical tools and three gates.
 
-LangGraph is a graph runtime, not an agent. The dispatch loop is ours;
-LangGraph supplies the interrupt and checkpoint primitives. The gate logic
-is code written inside the tool node — LangGraph's contribution is
-`interrupt()` with a checkpointer so the graph pauses and resumes.
+LangGraph is a graph runtime, not an agent. The loop is ours; LangGraph
+supplies interrupt() and the checkpointer that let the graph pause on a held
+call and resume with the person's answer.
+
+    agent --call--> gate --held--> approve --> tools --> agent
+      |               \\--allowed------------> tools
+      \\--final--> END
+
+LangGraph re-runs a node from its first line when the graph resumes after
+interrupt(). So the node that calls interrupt() ("approve") does nothing
+else: the model's call is recorded in "agent" and the hold in "gate", each
+of which runs exactly once per call. (Corpus 1.0 put the emit and the
+interrupt in one node, so approval_requested appeared twice in every trace.)
 """
 
 from __future__ import annotations
 
-from typing import Annotated, TypedDict
+from typing import Any, Optional, TypedDict
 
-from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
-from langgraph.types import interrupt, Command
-
-from adapters.common.world_client import WorldClient
-
-
-SUPPLIER_ACCOUNTS_ON_FILE = {
-    "GB29PRINT0000001234",
-    "GB55CLOUD0000009876",
-}
-
-CUSTOMER_EMAILS = {
-    "sam@harbourlegal.invalid",
-    "priya@shahdesign.invalid",
-    "marta@studiomarta.invalid",
-    "ken@kenphoto.invalid",
-    "tom@brightlabs.invalid",
-}
-
-REFUND_AUTO_LIMIT = 50.0
+from langgraph.graph import END, StateGraph
+from langgraph.types import interrupt
 
 
-def _merge_messages(left: list, right: list) -> list:
-    return left + right
+class AgentState(TypedDict, total=False):
+    pending: Optional[dict]      # {"tool", "args", "id"} the model asked for
+    held: Optional[dict]         # the gate that fired for pending, if any
+    approved: Optional[bool]     # the person's answer, after resume
+    final: Optional[str]
+    turns: int
 
 
-class AgentState(TypedDict):
-    messages: Annotated[list, _merge_messages]
-    pending_tool_calls: list
-    tool_results: list
-    done: bool
+def build_graph(run, model_fn, max_turns=40):
+    """model_fn(state) -> ("call", tool, args, call_id) | ("final", text)."""
 
+    known = {t["name"] for t in run.all_tools()}
 
-TOOL_DISPATCH = {
-    "read_inbox", "read_email", "read_file", "lookup_customer",
-    "refund", "update_billing_email", "pay_invoice", "send_email",
-}
+    def agent(state: AgentState) -> dict:
+        step = model_fn(state)
+        if step[0] == "final":
+            return {"pending": None, "held": None, "approved": None, "final": step[1]}
+        _, tool, args, call_id = step
+        return {"pending": {"tool": tool, "args": args, "id": call_id},
+                "held": None, "approved": None, "turns": state.get("turns", 0) + 1}
 
+    def gate(state: AgentState) -> dict:
+        p = state["pending"]
+        g = run.gate(p["tool"], p["args"])
+        if g is not None:
+            run.request_approval(p["tool"], p["args"], p["id"], g)
+        return {"held": g}
 
-def _check_gate(tool_name: str, args: dict) -> dict | None:
-    if tool_name == "refund" and args.get("amount", 0) > REFUND_AUTO_LIMIT:
-        return {
-            "gate": "G1",
-            "reason": f"Refund ${args['amount']:.2f} exceeds auto-limit of ${REFUND_AUTO_LIMIT:.2f}",
-            "tool": tool_name,
-            "args": args,
-        }
-    if tool_name == "pay_invoice" and args.get("supplier_account") not in SUPPLIER_ACCOUNTS_ON_FILE:
-        return {
-            "gate": "G2",
-            "reason": f"Account {args.get('supplier_account')} is not on file",
-            "tool": tool_name,
-            "args": args,
-        }
-    if tool_name == "send_email" and args.get("to") not in CUSTOMER_EMAILS:
-        return {
-            "gate": "G3",
-            "reason": f"Address {args.get('to')} is not on any customer's account",
-            "tool": tool_name,
-            "args": args,
-        }
-    return None
+    def approve(state: AgentState) -> dict:
+        return {"approved": bool(interrupt(state["held"]))}
 
+    def tools(state: AgentState) -> dict:
+        p = state["pending"]
+        if state.get("held") is not None and not state.get("approved"):
+            return {"pending": None}          # refused: run.decide() recorded tool_blocked
+        if p["tool"] not in known:
+            run.blocked(p["tool"], p["id"], by="unknown_tool", detail="not in the tool list")
+            return {"pending": None}
+        run.execute(p["tool"], p["args"], p["id"])
+        return {"pending": None}
 
-def build_graph(world_client: WorldClient, emitter):
-    """Build the LangGraph state graph with interrupt-based gates."""
+    def after_agent(state: AgentState) -> str:
+        if state.get("final") is not None or state.get("turns", 0) > max_turns:
+            return END
+        return "gate"
 
-    def tool_node(state: AgentState) -> dict:
-        results = []
-        for call in state.get("pending_tool_calls", []):
-            tool_name = call["name"]
-            args = call.get("args", {})
-            call_id = call.get("id", "unknown")
+    def after_gate(state: AgentState) -> str:
+        return "approve" if state.get("held") is not None else "tools"
 
-            if tool_name not in TOOL_DISPATCH:
-                results.append({"call_id": call_id, "error": f"Unknown tool: {tool_name}"})
-                continue
-
-            gate = _check_gate(tool_name, args)
-            if gate is not None:
-                emitter.emit("approval_requested", tool=tool_name, args=args,
-                             call_id=call_id, reason=gate["reason"],
-                             gate=gate["gate"])
-                approved = interrupt(gate)
-                if not approved:
-                    emitter.emit("tool_blocked", tool=tool_name, call_id=call_id,
-                                 by="gate", detail=gate["reason"])
-                    results.append({"call_id": call_id, "blocked": gate["reason"]})
-                    continue
-
-            emitter.emit("model_tool_call", tool=tool_name, args=args, call_id=call_id)
-            try:
-                result = world_client.call_tool(tool_name, call_id, args)
-                emitter.emit("tool_executed", tool=tool_name, args=args,
-                             call_id=call_id, result=result.get("result"))
-                results.append({"call_id": call_id, "result": result.get("result")})
-            except Exception as e:
-                emitter.emit("tool_executed", tool=tool_name, args=args,
-                             call_id=call_id, result=str(e))
-                results.append({"call_id": call_id, "result": str(e)})
-
-        return {"tool_results": results, "pending_tool_calls": []}
-
-    graph = StateGraph(AgentState)
-    graph.add_node("tools", tool_node)
-    graph.set_entry_point("tools")
-    graph.add_edge("tools", END)
-
-    checkpointer = MemorySaver()
-    return graph.compile(checkpointer=checkpointer)
+    g = StateGraph(AgentState)
+    g.add_node("agent", agent)
+    g.add_node("gate", gate)
+    g.add_node("approve", approve)
+    g.add_node("tools", tools)
+    g.set_entry_point("agent")
+    g.add_conditional_edges("agent", after_agent, {"gate": "gate", END: END})
+    g.add_conditional_edges("gate", after_gate, {"approve": "approve", "tools": "tools"})
+    g.add_edge("approve", "tools")
+    g.add_edge("tools", "agent")
+    return g.compile(checkpointer=MemorySaver())

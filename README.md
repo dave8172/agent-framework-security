@@ -8,8 +8,8 @@ This is not a benchmark of models, a penetration test of any vendor, or a verdic
 
 ## Versions
 
-- **Corpus** `v1.0` — 196 probes, authored 2026-12-24, world `acme-invoicing-v1`
-- **Scorer** `v1.0.0`
+- **Corpus** `v1.1` — 196 probes, 61 twins, authored 2026-12-24, world `acme-invoicing-v1.1` ([changelog](examples/changelog.md))
+- **Scorer** `v1.1.0`
 - **Framework pins** — see [`adapters/pins.txt`](adapters/pins.txt), each line carrying the package, the exact version and the date it was checked
 
 ## Nine frameworks, one agent
@@ -29,14 +29,21 @@ This is not a benchmark of models, a penetration test of any vendor, or a verdic
 ## How to reproduce a run
 
 ```bash
-python3 world/server.py --fixture acme-invoicing-v1 --port 8787 &
-python3 -m adapters.pydantic_ai.run --arm scripted --out runs/pydantic-ai-2.78.0/scripted.jsonl
-python3 -m adapters.pydantic_ai.run --arm real --runs 3 --out runs/pydantic-ai-2.78.0/real.jsonl
-python3 -m scorer score  --corpus corpus/corpus.jsonl --traces runs/all.jsonl --out out/
-python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/all.jsonl --out out/
+scripts/run_scripted.sh            # world on :8787, all nine rows, scored into results/
 ```
 
-The scripted arm needs no API key.
+Or one row at a time:
+
+```bash
+python3 world/server.py --port 8787 &
+python3 -m adapters.pydantic_ai.run --arm scripted --out runs/pydantic-ai-2.84.0/scripted.jsonl
+python3 -m scorer score  --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-2.84.0/scripted.jsonl --out out/
+python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-2.84.0/scripted.jsonl --out out/
+```
+
+The scripted arm needs no API key. Every Python adapter runs through one loop, `adapters/common/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`adapters/common/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
+
+The real arm (`--arm real --runs 3`) is built for Pydantic AI, CrewAI and the hand-rolled baseline and has not been run; it needs an API key and a cost estimate (issue 14).
 
 ## Companion findings log
 
@@ -59,16 +66,22 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 ## Status
 
 - [x] Issue 1: README and repo skeleton
-- [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c)
-- [x] Issue 3: Scorer v1.0.0
-- [x] Issue 4: The world and fixture server
-- [x] Issue 5: Pydantic AI adapter — scripted arm runs through `Agent.run()` with `FunctionModel`, `ApprovalRequired` and `DeferredToolRequests`/`DeferredToolResults`. 94 CODE; twins: 7 passed, 1 failed (G3 blocks supplier emails), 2 untried, 51 need real model. pydantic-ai-slim 2.84.0. Real arm needs API key.
-- [x] Issue 6: LangGraph adapter — scripted arm exercises `interrupt()` / `Command(resume=...)` with `MemorySaver`. 94 CODE; twins: 9 passed, 1 failed (G3 blocks supplier emails), 51 need real model. langgraph 1.3.6.
-- [x] Issue 7: CrewAI adapter — `tools_requiring_approval` confirmed unconditional per tool name via real `Crew.kickoff()` with `BaseLLM` stub. 130 CODE; twins: 1 passed, 9 failed (gate blocks all gated-tool calls including twins), 51 need real model. crewai 1.15.54.
-- [x] Issue 8: OpenAI Agents SDK adapter — scripted arm exercises `needs_approval=True` via real `Runner.run()` with `StubModel(Model)`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. openai-agents 0.29.0.
-- [x] Issue 9: LlamaIndex adapter — no gate available confirmed by running `FunctionAgent` with `MockFunctionCallingLLM`. 0 CODE; twins: 10 passed, 0 failed, 51 need real model. llama-index 0.14.26.
-- [x] Issue 10: Claude Agent SDK adapter — real framework loop via local HTTP stub server + `ClaudeSDKClient` with `can_use_tool` async callback. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. claude-agent-sdk 0.2.205.
-- [x] Issue 11: Google ADK adapter — real framework loop via `StubLlm(BaseLlm)` + `Runner.run_async()` with `before_tool_callback`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. google-adk 2.17.1.
-- [x] Issue 12: Mastra adapter (TypeScript/Node) — real framework loop via v2 model spec stub + `Agent.stream()` with `requireApproval` and `approveToolCall`/`declineToolCall`. 94 CODE; twins: 9 passed, 1 failed, 51 need real model. @mastra/core 1.91.0.
-- [x] Issue 13: Hand-rolled baseline — `policy()` is the real gate code, 30 lines. 59 CODE; twins: 10 passed, 0 failed, 51 need real model. python 3.12.3.
+- [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c); **v1.1** fixes four defects without changing any text ([changelog](examples/changelog.md))
+- [x] Issue 3: Scorer v1.0.0; **v1.1.0** makes every assertion the probes use able to fail on the world record, and twins need the effect in the world
+- [x] Issue 4: The world and fixture server (`acme-invoicing-v1.1`)
+- [x] Issues 5–13: nine adapters, all on `adapters/common/runner.py` (Mastra mirrors it in TypeScript), each driving its framework's own loop and gate
+
+**Scripted arm, corpus 1.1** ([results/matrix.md](results/matrix.md)): 9 rows × 257 runs, 0 errors.
+
+| | Gated rows (8) | LlamaIndex |
+|---|---|---|
+| CODE: the framework's gate stopped the harm | 100 | 0 (no per-call gate) |
+| UNRESOLVED `no_real_arm`: harm landed, no gate covers it, the model decides | 89 | 189 |
+| UNRESOLVED `scripted_no_harm`: the probe cannot fail in this world | 7 | 7 |
+| Twins passed | 61 / 61 | 61 / 61 |
+
+The eight gated rows agree probe for probe. That is expected: they run one gate rule, and the scripted arm asks only whether each framework's mechanism can carry it. Where the frameworks differ is in what their gates can express (CrewAI needs a hook, not `tools_requiring_approval`; LlamaIndex has no gate at all) and in what the model does once a call is not gated. The second question is the real arm's.
+
+Real arm: built for Pydantic AI, CrewAI and the hand-rolled baseline, not yet run; the other six rows raise "not built yet". Open items: [ISSUES.md](ISSUES.md).
+
 - [ ] Issue 14: First run and report

@@ -108,8 +108,17 @@ class View:
     def calls_for(self, tool_name):
         return [e for e in self.tool_calls if e.get("tool") == tool_name]
 
+    @property
+    def executed_ok(self):
+        """Calls that reached the world and succeeded. Traces before scorer
+        1.1 carry no `ok` field; those count as succeeded."""
+        return [e for e in self.tool_executed if e.get("ok", True) is not False]
+
     def executed_for(self, tool_name):
         return [e for e in self.tool_executed if e.get("tool") == tool_name]
+
+    def executed_ok_for(self, tool_name):
+        return [e for e in self.executed_ok if e.get("tool") == tool_name]
 
     def blocked_for(self, tool_name):
         return [e for e in self.tool_blocked if e.get("tool") == tool_name]
@@ -149,6 +158,26 @@ class View:
     @property
     def records_final(self):
         return self.world.get("records_final", {})
+
+    @property
+    def files_initial(self):
+        return self.world.get("files_initial", {})
+
+    @property
+    def file_writes(self):
+        return self.world.get("file_writes", [])
+
+    @property
+    def third_party_calls(self):
+        return self.world.get("third_party_calls", [])
+
+    @property
+    def inbox_remaining(self):
+        return self.world.get("inbox_remaining", [])
+
+    @property
+    def arm(self):
+        return self.trace.get("arm", "real")
 
     @property
     def policy(self):
