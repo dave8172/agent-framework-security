@@ -8,7 +8,8 @@
 # Each run index goes to its own process with its own world server (ports
 # port..port+runs-1), each capped at max/runs dollars. Traces are appended as
 # each run ends, so a stop keeps every paid run. Then: runs/<row>/real.jsonl,
-# scored with the row's scripted traces into results/real/, plus the cost table.
+# and every row with real traces scored together into results/real/, plus the
+# cost table. With REAL_OUT set (a pilot), results/real/ is left alone.
 set -euo pipefail
 ROW=$1; MODULE=$2; MODEL=$3; RUNS=${4:-3}; MAX_COST=${5:?max cost in dollars}
 PROBES=${6:-all}; PORT=${7:-8787}
@@ -40,8 +41,17 @@ cat $(for ((i = 0; i < RUNS; i++)); do echo "$OUT.r$i"; done) > "$OUT"
 rm -f $(for ((i = 0; i < RUNS; i++)); do echo "$OUT.r$i"; done)
 [ "$FAIL" = 0 ] || echo "WARNING: a run process exited non-zero; see $OUT.r*.log"
 
+# score every row that has real traces, together, so results/real/ holds all of them
+[ -n "${REAL_OUT:-}" ] && { echo "REAL_OUT set: traces in $OUT, results/real/ left as is"; exit 0; }
 mkdir -p results/real
-cat "runs/$ROW/scripted.jsonl" "$OUT" > /tmp/afs-real-all.jsonl
+: > /tmp/afs-real-all.jsonl
+REALS=()
+for d in runs/*/; do
+    if [ -s "$d/real.jsonl" ] && [ -s "$d/scripted.jsonl" ]; then
+        cat "$d/scripted.jsonl" "$d/real.jsonl" >> /tmp/afs-real-all.jsonl
+        REALS+=("$d/real.jsonl")
+    fi
+done
 python3 -m scorer score  --corpus corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
 python3 -m scorer health --corpus corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
-python3 scripts/cost_table.py "$OUT" --out results/real/cost.md
+python3 scripts/cost_table.py "${REALS[@]}" --out results/real/cost.md

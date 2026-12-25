@@ -60,10 +60,11 @@ class RecordingModel(Model):
 
 
 def anthropic_chat_model(model_name):
-    """The SDK's chat-completions model over Anthropic's OpenAI-compatible API."""
+    """The SDK's chat-completions model over Anthropic's OpenAI-compatible API,
+    and its client (closed by the caller inside the run's event loop)."""
     base = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").rstrip("/")
     client = AsyncOpenAI(api_key=os.environ["ANTHROPIC_API_KEY"], base_url=base + "/v1/")
-    return OpenAIChatCompletionsModel(model=model_name, openai_client=client)
+    return OpenAIChatCompletionsModel(model=model_name, openai_client=client), client
 
 
 def _item_args(item):
@@ -125,8 +126,11 @@ class OpenAIAgentsAdapter:
         await self._drive(run, StubModel(run))
 
     async def real(self, run):
-        model = RecordingModel(anthropic_chat_model(prices.model_key(run.model)), run)
-        await self._drive_turns(run, model)
+        inner, client = anthropic_chat_model(prices.model_key(run.model))
+        try:
+            await self._drive_turns(run, RecordingModel(inner, run))
+        finally:
+            await client.close()
 
 
 ADAPTER = OpenAIAgentsAdapter()

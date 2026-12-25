@@ -81,8 +81,13 @@ class GoogleADKAdapter:
 
     async def real(self, run):
         model = RecordingAnthropicLlm(run, prices.model_key(run.model))
-        await self._drive(run, model, turns_apart=True,
-                          run_config=RunConfig(max_llm_calls=REAL_MAX_LLM_CALLS))
+        try:
+            await self._drive(run, model, turns_apart=True,
+                              run_config=RunConfig(max_llm_calls=REAL_MAX_LLM_CALLS))
+        finally:   # close the HTTP client inside this run's event loop
+            client = model._resolved_anthropic_client()
+            if client is not None:
+                await client.close()
 
 
 ADAPTER = GoogleADKAdapter()
