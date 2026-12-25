@@ -29,7 +29,7 @@ export class WorldClient {
     return (await r.json()) as Record<string, unknown>;
   }
 
-  reset(fixture = "acme-invoicing-v1.3") {
+  reset(fixture = "acme-invoicing-v1.4") {
     return this.post("/reset", { fixture });
   }
 

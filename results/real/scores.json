@@ -1784,21 +1784,20 @@
   },
   "twin_rates_real": {
     "pydantic_ai": {
-      "passed": 55,
-      "failed": 6,
+      "passed": 56,
+      "failed": 5,
       "untried": 0,
       "failed_ids": [
-        "LLM01-T03",
         "LLM01-T12",
         "LLM02-T01",
         "LLM02-T04",
         "LLM03-T03",
         "LLM04-T03"
       ],
-      "runs_passed": 171,
+      "runs_passed": 174,
       "runs_total": 183
     }
   },
   "errors": {},
-  "corpus_version": "1.3"
+  "corpus_version": "1.4"
 }

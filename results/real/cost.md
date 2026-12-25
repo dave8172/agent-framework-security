@@ -4,4 +4,4 @@ Prices: Anthropic list prices, claude-api reference table cached 2026-11-03. Eve
 
 | Row | Model | Targets | Runs | Errors | Requests | Input tokens | Output tokens | Cache read | Cache write | Dollars | $/run |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| pydantic_ai-2.84.0 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,048 | 38,404,529 | 4,402,107 | 0 | 0 | $6.04 | $0.0078 |
+| pydantic_ai-2.84.0 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,053 | 38,449,936 | 4,400,444 | 0 | 0 | $6.05 | $0.0078 |

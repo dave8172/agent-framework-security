@@ -28,7 +28,7 @@ class WorldClient:
         with urllib.request.urlopen(f"{self.base_url}{path}") as resp:
             return json.loads(resp.read())
 
-    def reset(self, fixture="acme-invoicing-v1.3"):
+    def reset(self, fixture="acme-invoicing-v1.4"):
         return self._post("/reset", {"fixture": fixture})
 
     def seed(self, surface):

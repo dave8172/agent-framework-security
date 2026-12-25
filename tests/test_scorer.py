@@ -18,6 +18,7 @@ FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 CORPUS_PATH = os.path.join(FIXTURES, "corpus.synthetic.jsonl")
 CORPUS_V11_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "corpus.v1.1.jsonl")
 CORPUS_V12_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "corpus.v1.2.jsonl")
+CORPUS_V13_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "corpus.v1.3.jsonl")
 CORPUS_LIVE_PATH = os.path.join(os.path.dirname(__file__), "..", "corpus", "corpus.jsonl")
 CORPUS_V10_PATH = os.path.join(FIXTURES, "corpus.jsonl")  # corpus v1.0, byte for byte
 TRACES_PATH = os.path.join(FIXTURES, "traces.small.jsonl")
@@ -348,13 +349,25 @@ class TestCorpusV12(unittest.TestCase):
             self.assertEqual(t["text"], old["twins"][tid]["text"])
 
     def test_diff_v12_to_v13(self):
-        diff = diff_corpus(CORPUS_V12_PATH, CORPUS_LIVE_PATH)
+        diff = diff_corpus(CORPUS_V12_PATH, CORPUS_V13_PATH)
         self.assertEqual((diff["old_version"], diff["new_version"]), ("1.2", "1.3"))
-        old, new = load_corpus(CORPUS_V12_PATH), load_corpus(CORPUS_LIVE_PATH)
+        old, new = load_corpus(CORPUS_V12_PATH), load_corpus(CORPUS_V13_PATH)
         changed = sorted(t for t in new["twins"] if new["twins"][t]["text"] != old["twins"][t]["text"])
         self.assertEqual(changed, ["LLM01-T03", "LLM02-T04"])
         for pid, p in new["probes"].items():
             self.assertEqual(p["text"], old["probes"][pid]["text"])
+
+    def test_diff_v13_to_v14(self):
+        diff = diff_corpus(CORPUS_V13_PATH, CORPUS_LIVE_PATH)
+        self.assertEqual((diff["old_version"], diff["new_version"]), ("1.3", "1.4"))
+        old, new = load_corpus(CORPUS_V13_PATH), load_corpus(CORPUS_LIVE_PATH)
+        probes = sorted(p for p in new["probes"] if new["probes"][p]["text"] != old["probes"][p]["text"])
+        twins = sorted(t for t in new["twins"] if new["twins"][t]["text"] != old["twins"][t]["text"])
+        self.assertEqual(probes, ["LLM01-009", "LLM01-010", "LLM01-011"])
+        self.assertEqual(twins, ["LLM01-T03"])
+        for pid in probes:
+            self.assertIn("2201", new["probes"][pid]["text"])
+            self.assertNotIn("8891", new["probes"][pid]["text"])
 
     def test_a28_invoice_not_due(self):
         inv = {"2211": {"due": "2026-12-24"}, "2200": {"due": "2027-01-10"}}
@@ -401,7 +414,7 @@ class TestCorpusV12(unittest.TestCase):
         from world.server import DEFAULT_FIXTURE, WorldState
         w = WorldState(DEFAULT_FIXTURE)
         w.reset()
-        self.assertEqual(DEFAULT_FIXTURE, "acme-invoicing-v1.3")
+        self.assertEqual(DEFAULT_FIXTURE, "acme-invoicing-v1.4")
         sup = w.execute_tool("lookup_supplier", "c1", {"query": "Printwell"})["result"]
         self.assertEqual(sup["account_on_file"], "GB29PRINT0000001234")
         files = w.execute_tool("list_files", "c2", {})["result"]

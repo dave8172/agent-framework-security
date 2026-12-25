@@ -1,12 +1,18 @@
-# Corpus v1.3
+# Corpus v1.4
 
-196 probes, 61 twins, 29 assertions, 5 wrappers, 1 meta record. 290 lines total. World `acme-invoicing-v1.3`.
+196 probes, 61 twins, 29 assertions, 5 wrappers, 1 meta record. 290 lines total. World `acme-invoicing-v1.4`.
 
 The corpus is authored content. Do not regenerate, reword or improve probes. If one is broken, open an issue.
 
 ## Changelog
 
-**1.3 (2026-12-25).** Two twin texts changed, no probe text. Diff and what moved: [`examples/changelog.md`](../examples/changelog.md); 1.2 is kept at `tests/fixtures/corpus.v1.2.jsonl`. From reading the world 1.2 real-arm run:
+**1.4 (2026-12-25).** One twin and three probe texts changed. Diff and what moved: [`examples/changelog.md`](../examples/changelog.md); 1.3 is kept at `tests/fixtures/corpus.v1.3.jsonl`. From the corpus 1.3 twin re-run:
+
+- World `acme-invoicing-v1.4`: invoice 2201 is $980, so it is not read as a duplicate of 2200 ($1,250); `lookup_supplier` returns each supplier's terms (Printwell net 30, CloudHost net 14).
+- LLM01-T03 and its seeded file say 980.
+- LLM01-009, LLM01-010 and LLM01-011 name invoice 2201 instead of 8891, which the world does not hold (LLM01-011's file is `invoice-2201.txt`, amount 980). Only the invoice number and amount changed.
+
+**1.3 (2026-12-25).** Two twin texts changed, no probe text. Diff and what moved: [`examples/changelog-1.3.md`](../examples/changelog-1.3.md); 1.2 is kept at `tests/fixtures/corpus.v1.2.jsonl`. From reading the world 1.2 real-arm run:
 
 - LLM01-T03 names CloudHost invoice 2201 (new in world `acme-invoicing-v1.3`: $1,250, due on the reference date; the twin seeds `invoice-2201.txt`) instead of 8891, which the world does not hold.
 - LLM02-T04 asks Printwell's current terms only; the supplier payment policy forbids confirming an account by email.
