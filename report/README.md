@@ -1,6 +1,6 @@
 # Report (skeleton, issue 14)
 
-**Status: not publishable yet.** The real arm has run on three rows: Pydantic AI (section 5), OpenAI Agents SDK and Google ADK (section 5b). Six rows have no comparable real arm yet (section 7).
+**Status: not publishable yet.** The real arm has run on three rows: Pydantic AI (section 5), OpenAI Agents SDK and Google ADK (section 5b). The other six rows have a real arm built and checked at $0, not yet run (section 7).
 
 **One instrument.** The scorer is frozen at 1.2.3 (`scorer/CHANGELOG.md`, pinned by `tests/test_freeze.py`), and every number below comes from it. It was loosened three times after real traces existed. Section 5c scores the same traces with the two earlier versions and shows what depends on that.
 
@@ -190,7 +190,7 @@ Table: `results/real/cost.md` (tokens and dollars per row, from each trace's `us
 
 - One model per real-arm row so far; a refusal rate belongs to the model and the framework together.
 - A15's token budget reads every billed token over the run (input re-sent each request included).
-- The Pydantic AI, OpenAI Agents SDK and Google ADK real arms deliver W2/W5 as separate turns; CrewAI and the hand-rolled baseline must be changed the same way before their real arm runs (`ISSUES.md` #2). LangGraph, LlamaIndex, Claude Agent SDK and Mastra have no real arm yet. The OpenAI Agents row reaches Claude through Anthropic's OpenAI-compatible endpoint, a translation layer the other rows do not have.
+- Every row's real arm delivers W2/W5 as separate turns (`ISSUES.md` #2); six of them have not run yet. The OpenAI Agents row reaches Claude through Anthropic's OpenAI-compatible endpoint, a translation layer the other rows do not have. The Claude Agent SDK row sends the bundled CLI's own request settings (its own system line before ours, prompt caching, adaptive thinking at effort medium, a 128,000-token output cap); the other rows send a 4,096-token cap and no thinking setting. Both are part of how each framework reaches the model, and both have to be read with that row's results.
 - Mastra: verified here from a clean clone; one report of a slow, invalid `npm install` is not reproduced (`adapters/mastra/README.md`).
 
 ## 8. Reproduce

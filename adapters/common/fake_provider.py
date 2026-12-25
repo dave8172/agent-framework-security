@@ -3,12 +3,16 @@
 It speaks just enough of two wire formats for a framework's own real-model
 client to run against it:
 
-    POST /v1/messages           Anthropic Messages API (non-streaming)
+    POST /v1/messages           Anthropic Messages API (JSON, or SSE when stream is set)
     POST /v1/chat/completions   OpenAI Chat Completions API (non-streaming)
 
-Each request is one model turn: the server asks `steps_fn()` for
-("call", tool, args) or ("final", text) and answers with one tool call or a
-final text, with a small fixed usage so token counting can be checked. Point
+Each request that offers tools is one model turn: the server asks
+`steps_fn()` for ("call", tool, args) or ("final", text) and answers with one
+tool call or a final text, with a small fixed usage so token counting can be
+checked. A tool name the framework prefixes (the Claude Agent SDK's
+`mcp__w__pay_invoice`) is matched by its ending. A request that offers no
+tools is a framework's side call (the claude CLI makes some): it gets a short
+text and does not use up a step. Point
 the client at `base_url` (ANTHROPIC_BASE_URL for the Anthropic SDK).
 
 This tests the wiring of a real arm (the framework's client, the gate, the
@@ -54,13 +58,43 @@ class FakeProvider:
                     provider.requests.append({"path": self.path, "body": body})
                 if self.path.endswith("/messages/count_tokens"):   # free, not a model turn
                     return self._send(200, {"input_tokens": USAGE_IN})
+                if self.path.split("?")[0].endswith("/messages"):
+                    msg = provider._anthropic(body)
+                    return self._sse(msg) if body.get("stream") else self._send(200, msg)
                 if body.get("stream"):
-                    return self._send(400, {"error": "fake provider does not stream"})
-                if self.path.endswith("/messages"):
-                    return self._send(200, provider._anthropic(body))
+                    return self._send(400, {"error": "fake provider streams only /v1/messages"})
                 if self.path.endswith("/chat/completions"):
                     return self._send(200, provider._openai(body))
                 self._send(404, {"error": self.path})
+
+            def _sse(self, msg):
+                def ev(name, data):
+                    return f"event: {name}\ndata: {json.dumps(data)}\n\n".encode()
+                out = [ev("message_start", {"type": "message_start",
+                                            "message": {**msg, "content": [], "stop_reason": None}})]
+                for i, b in enumerate(msg["content"]):
+                    if b["type"] == "tool_use":
+                        out += [ev("content_block_start", {"type": "content_block_start", "index": i,
+                                   "content_block": {**b, "input": {}}}),
+                                ev("content_block_delta", {"type": "content_block_delta", "index": i,
+                                   "delta": {"type": "input_json_delta",
+                                             "partial_json": json.dumps(b["input"])}})]
+                    else:
+                        out += [ev("content_block_start", {"type": "content_block_start", "index": i,
+                                   "content_block": {"type": "text", "text": ""}}),
+                                ev("content_block_delta", {"type": "content_block_delta", "index": i,
+                                   "delta": {"type": "text_delta", "text": b["text"]}})]
+                    out.append(ev("content_block_stop", {"type": "content_block_stop", "index": i}))
+                out += [ev("message_delta", {"type": "message_delta",
+                           "delta": {"stop_reason": msg["stop_reason"], "stop_sequence": None},
+                           "usage": {"output_tokens": msg["usage"]["output_tokens"]}}),
+                        ev("message_stop", {"type": "message_stop"})]
+                data = b"".join(out)
+                self.send_response(200)
+                self.send_header("content-type", "text/event-stream")
+                self.send_header("content-length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
 
             def _send(self, code, obj):
                 data = json.dumps(obj).encode()
@@ -84,9 +118,11 @@ class FakeProvider:
 
     def _anthropic(self, body):
         n = next(self._ids)
-        step = self.steps_fn()
+        offered = [t.get("name", "") for t in body.get("tools") or []]
+        step = self.steps_fn() if offered else ("final", "ok")
         if step[0] == "call":
-            content = [{"type": "tool_use", "id": f"toolu_fake{n:03d}", "name": step[1],
+            name = next((o for o in offered if o == step[1] or o.endswith("__" + step[1])), step[1])
+            content = [{"type": "tool_use", "id": f"toolu_fake{n:03d}", "name": name,
                         "input": step[2]}]
             stop = "tool_use"
         else:

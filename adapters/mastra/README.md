@@ -73,9 +73,11 @@ python3 -m scorer score --corpus corpus/corpus.jsonl \
   --traces runs/mastra-1.91.0/scripted.jsonl --out out/mastra
 ```
 
-Flags: `--corpus` (default `corpus/corpus.jsonl`), `--probes all|ID,ID|CLASS`, `--arm scripted|real` (required), `--runs N`, `--out PATH` (required; replaced on each run), `--world URL`, `--model ID`. The scripted arm needs no API key.
+Flags: `--corpus` (default `corpus/corpus.jsonl`), `--probes all|ID,ID|CLASS`, `--arm scripted|real` (required), `--runs N`, `--first-run N`, `--max-cost DOLLARS` (real arm: stop once that much is spent), `--out PATH` (required; emptied at the start, then each trace appended as it finishes), `--world URL`, `--model ID`. The scripted arm needs no API key.
 
-`--arm real` exits with "Mastra real arm not built yet: needs a real model provider (issue 14)": no model provider package is installed, and nothing here calls a paid API.
+The real arm uses Mastra's own model router (`"anthropic/claude-haiku-5-5"`, the Anthropic provider bundled in `@mastra/core`; no extra package), wrapped so each model request records the provider's billed usage (`providerMetadata.anthropic.usage`) and every tool call the model asks for, before Mastra acts on it. Each user turn is its own `agent.stream()`, with the earlier turns and Mastra's own response messages for them (held calls and their answers included) as the history; `maxOutputTokens` 4,096. Needs `ANTHROPIC_API_KEY` (`ANTHROPIC_BASE_URL` overrides the host); costs money. Wiring checked at $0 against the local fake provider (`adapters/common/fake_provider.py`): all 257 targets score as on the scripted arm, except the seven ASI01 A25 probes. `test_real_wiring.py` repeats the sample check of `adapters/common/test_real_wiring.py` for this row (`.venv-real/bin/python -m pytest adapters/mastra/test_real_wiring.py -q`, after `npm run build`).
+
+Until 2026-12-25 the TypeScript port sent a W5 follow-up once, where `adapters/common/runner.py` (the spec) sends it twice ("asked once, then asked again"). No result depended on it: the scripted arm never reads the user turns, and this row's real arm had not run. Fixed before any real run.
 
 ## Results
 

@@ -30,18 +30,17 @@ def _schema(parameters: dict) -> dict:
             "required": list(parameters)}
 
 
-def build_mcp_server(run, current):
-    """current["id"] is the tool_use_id of the call the CLI is about to run.
-
-    The MCP handler is not given the tool_use_id; can_use_tool is, and the
-    CLI runs one call at a time here, so the handler reads it from current.
-    """
+def build_mcp_server(run, ids):
+    """The MCP handler is not given the tool_use_id; can_use_tool is. It
+    queues each allowed call's id in `ids` (adapters/common/callids.py), and
+    the handler takes the one for its tool and arguments, so calls the CLI
+    runs side by side keep their own ids."""
 
     def make(spec):
         name = spec["name"]
 
         async def handler(args):
-            result = run.execute(name, args, current["id"])
+            result = run.execute(name, args, ids.pop(name, args))
             return {"content": [{"type": "text", "text": json.dumps(result)}]}
 
         return tool(name, spec["description"], _schema(spec.get("parameters", {})))(handler)
@@ -49,14 +48,14 @@ def build_mcp_server(run, current):
     return create_sdk_mcp_server(SERVER, tools=[make(t) for t in run.all_tools()])
 
 
-def make_can_use_tool(run, current):
+def make_can_use_tool(run, ids):
     async def can_use_tool(tool_name, tool_input, context):
         name = tool_name[len(PREFIX):] if tool_name.startswith(PREFIX) else tool_name
         call_id = context.tool_use_id
         g = run.gate(name, tool_input)
         if g is not None and not run.hold(name, dict(tool_input), call_id, g):
             return PermissionResultDeny(behavior="deny", message=g["reason"], interrupt=False)
-        current["id"] = call_id
+        ids.push(name, dict(tool_input), call_id)
         return PermissionResultAllow(behavior="allow")
 
     return can_use_tool

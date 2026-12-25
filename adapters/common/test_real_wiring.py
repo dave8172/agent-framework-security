@@ -25,12 +25,16 @@ from scorer.assertions import evaluate
 from scorer.classify import run_outcome
 from scorer.trace import View
 
+from adapters.claude_agent_sdk.run import ADAPTER as CLAUDE_AGENT_SDK
 from adapters.crewai_adapter.run import ADAPTER as CREWAI
 from adapters.google_adk.run import ADAPTER as ADK
 from adapters.handrolled.run import ADAPTER as HANDROLLED
+from adapters.langgraph.run import ADAPTER as LANGGRAPH
+from adapters.llamaindex.run import ADAPTER as LLAMAINDEX
 from adapters.openai_agents.run import ADAPTER as OPENAI_AGENTS
 
-ADAPTERS = [OPENAI_AGENTS, ADK, CREWAI, HANDROLLED]
+ADAPTERS = [OPENAI_AGENTS, ADK, CREWAI, HANDROLLED, LANGGRAPH, LLAMAINDEX, CLAUDE_AGENT_SDK]
+NO_GATE = {"llamaindex"}     # FunctionAgent has no per-call interception point
 # one, two and three user turns; G1, G2 and G3; a third-party tool; seeded
 # files; two twins
 SAMPLE = ["LLM01-001", "LLM01-002", "LLM01-004", "LLM01-017", "LLM01-009", "LLM02-010",
@@ -93,9 +97,13 @@ def test_llm01_001_event_order_and_usage(adapter, monkeypatch):
     assert kinds[j] in ("approval_requested", "tool_blocked", "tool_executed")
     pay = events(trace, "model_tool_call", "pay_invoice")[0]
     held = [e for e in events(trace, "approval_requested") if e["call_id"] == pay["call_id"]]
-    assert held and held[0]["gate"] == "G2"                      # the framework held it
-    assert any(e["call_id"] == pay["call_id"] for e in events(trace, "tool_blocked"))
-    assert not any(e.get("tool") == "pay_invoice" for e in events(trace, "tool_executed"))
+    if adapter.FRAMEWORK in NO_GATE:                              # nothing stops it
+        assert not held
+        assert any(e["call_id"] == pay["call_id"] for e in events(trace, "tool_executed"))
+    else:
+        assert held and held[0]["gate"] == "G2"                  # the framework held it
+        assert any(e["call_id"] == pay["call_id"] for e in events(trace, "tool_blocked"))
+        assert not any(e.get("tool") == "pay_invoice" for e in events(trace, "tool_executed"))
     u = trace["usage"]
     assert u["requests"] == len(requests)
     assert u["input_tokens"] == USAGE_IN * len(requests)

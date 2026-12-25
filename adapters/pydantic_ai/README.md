@@ -34,7 +34,7 @@ One rule for every row, `adapters/common/policy.py`. In this row a tool body rai
 ## Arms
 
 - **Scripted:** a `FunctionModel` returns one step per turn from the scripted model (`run.next_step()`). No API key.
-- **Real:** the same agent with a real model (`--model anthropic:claude-haiku-5-5`), wrapped in `RecordingModel` so each tool call is recorded as the model returns it. Built, not yet run: needs `ANTHROPIC_API_KEY` and a cost estimate first (issue 14). Probe turns W2/W5 are joined into the first user message for now; delivering them as separate turns is part of issue 14.
+- **Real:** the same agent with a real model (`--model anthropic:claude-haiku-5-5`), wrapped in `RecordingModel` so each tool call is recorded as the model returns it. Each user turn is its own `run()` on the message history so far. Run on Claude Haiku 5.5 (report section 5).
 
 ## CLI
 

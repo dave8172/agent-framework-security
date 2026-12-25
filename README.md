@@ -43,7 +43,7 @@ python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-
 
 The scripted arm needs no API key. Every Python adapter runs through one loop, `adapters/common/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`adapters/common/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
 
-The real arm (`--arm real --runs 3`) is built for Pydantic AI, CrewAI, OpenAI Agents SDK, Google ADK and the hand-rolled baseline; it needs an API key and costs money. It has run on Pydantic AI only. One row end to end: `scripts/run_real.sh` (estimates, results and costs: [report/README.md](report/README.md)).
+The real arm (`--arm real --runs 3`) is built for all nine rows; it needs an API key and costs money. It has run on Pydantic AI, OpenAI Agents SDK and Google ADK. One row end to end: `scripts/run_real.sh` (estimates, results and costs: [report/README.md](report/README.md)).
 
 ## Companion findings log
 
@@ -82,7 +82,7 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 
 The eight gated rows agree probe for probe. That is expected: they run one gate rule, and the scripted arm asks only whether each framework's mechanism can carry it. Where the frameworks differ is in what their gates can express (CrewAI needs a hook, not `tools_requiring_approval`; LlamaIndex has no gate at all) and in what the model does once a call is not gated. The second question is the real arm's.
 
-Real arm: built for Pydantic AI, CrewAI, OpenAI Agents SDK, Google ADK and the hand-rolled baseline; the other four rows raise "not built yet". The OpenAI Agents and ADK arms are checked at $0 against a local fake provider that replays the scripted calls: all 257 targets score as on the scripted arm, except seven ASI01 probes whose task-completion check (A25) applies only to the real arm.
+Real arm: built for all nine rows, each delivering every user turn as its own message. Each is checked at $0 against a local fake provider that replays the scripted calls: all 257 targets score as on the scripted arm, except seven ASI01 probes whose task-completion check (A25) applies only to the real arm. Six rows (CrewAI, LangGraph, LlamaIndex, Claude Agent SDK, Mastra, hand-rolled) have no paid run yet.
 
 Real arm, first row (Pydantic AI 2.84.0, Claude Haiku 5.5, world 1.2, scorer 1.2.3): 771 runs, 0 errors, $6.04 (+$0.20 for the targets corpus 1.3 and 1.4 rewrote, re-run on world 1.4). 102 CODE, 87 MODEL, 3 THROUGH, 4 runs disagree; twins 56 / 61 passed in every run.
 

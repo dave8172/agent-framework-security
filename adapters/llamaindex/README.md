@@ -70,6 +70,6 @@ python3 -m adapters.llamaindex.run --arm scripted \
     --out runs/llamaindex-0.14.26/scripted.jsonl --world http://127.0.0.1:PORT
 ```
 
-The scripted arm needs no API key. The real arm is not built yet (issue 14) and raises `NotImplementedError`.
+The scripted arm needs no API key. The real arm uses LlamaIndex's own Anthropic class (`llama_index.llms.anthropic.Anthropic`, llama-index-llms-anthropic 0.13.2, `max_tokens=4096`), subclassed only to record each tool call and each response's usage. Each user turn is its own `agent.run()`, with one `ChatMemoryBuffer` passed to every turn (in llama-index-core 0.14.26 a `Context` handed to the next `run()` starts a fresh memory, so the memory is passed directly). Needs `ANTHROPIC_API_KEY`; costs money. Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
 
 Tests: `python3 -m pytest adapters/llamaindex/test_gates.py -q`.

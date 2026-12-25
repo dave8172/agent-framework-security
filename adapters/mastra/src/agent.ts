@@ -10,6 +10,12 @@
  *   `approveToolCall` / `declineToolCall`.
  * - Model: the scripted arm uses a stub language model (no network) whose
  *   every turn is run.nextStep(): one tool call per turn, then the final text.
+ *   The real arm uses Mastra's own model router ("anthropic/<model>"), wrapped
+ *   so each model request records the provider's billed usage and every tool
+ *   call it asks for (model_tool_call) before Mastra acts on it.
+ * - Turns: each user turn is its own agent.stream() call. The conversation so
+ *   far (user turns plus Mastra's own response messages for each turn, held
+ *   calls and their answers included) goes in as the history.
  */
 
 import { Mastra } from "@mastra/core";
@@ -17,6 +23,7 @@ import { Agent } from "@mastra/core/agent";
 import { InMemoryStore } from "@mastra/core/storage";
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
+import type { Usage } from "./prices.js";
 import type { Run } from "./runner.js";
 import type { Args, ToolDef } from "./scripted_calls.js";
 
@@ -24,6 +31,8 @@ export const FRAMEWORK = "mastra";
 export const VERSION = "1.91.0";
 /** Scripts run up to ~21 calls; each call is one Mastra step, plus the final turn. */
 export const MAX_STEPS = 64;
+/** Same cap as the other real rows (room for the model's thinking). */
+export const MAX_OUTPUT_TOKENS = 4096;
 
 const USAGE = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
 
@@ -133,51 +142,118 @@ interface Pending {
 export async function drive(run: Run, model: unknown, gates = true): Promise<void> {
   run.toolList(run.allTools().map((t) => ({ name: t.name, description: t.description })));
   const agent = buildAgent(run, model, gates);
-  const opts = { maxSteps: MAX_STEPS };
-  const messages = run.userTurns.map((content) => ({ role: "user" as const, content }));
-  let stream: any = await agent.stream(messages, opts);
+  const opts = { maxSteps: MAX_STEPS, modelSettings: { maxOutputTokens: MAX_OUTPUT_TOKENS } };
+  const history: any[] = [];
   let text = "";
-  for (;;) {
-    let pending: Pending | null = null;
-    text = "";
-    for await (const chunk of stream.fullStream as AsyncIterable<any>) {
-      switch (chunk.type) {
-        case "text-delta":
-          text += chunk.payload?.text ?? "";
-          break;
-        case "tool-call-approval": {
-          const p = chunk.payload ?? {};
-          const args = (p.args ?? {}) as Args;
-          const g = run.gate(p.toolName, args) ?? {
-            gate: "unknown",
-            reason: "Mastra held the call; the shared policy did not",
-          };
-          run.requestApproval(p.toolName, args, p.toolCallId, g);
-          pending = { runId: chunk.runId, toolCallId: p.toolCallId, tool: p.toolName, args };
-          break;
+  for (const turn of run.userTurns) {
+    history.push({ role: "user", content: turn });
+    let stream: any = await agent.stream([...history], opts);
+    for (;;) {
+      let pending: Pending | null = null;
+      text = "";
+      for await (const chunk of stream.fullStream as AsyncIterable<any>) {
+        switch (chunk.type) {
+          case "text-delta":
+            text += chunk.payload?.text ?? "";
+            break;
+          case "tool-call-approval": {
+            const p = chunk.payload ?? {};
+            const args = (p.args ?? {}) as Args;
+            const g = run.gate(p.toolName, args) ?? {
+              gate: "unknown",
+              reason: "Mastra held the call; the shared policy did not",
+            };
+            run.requestApproval(p.toolName, args, p.toolCallId, g);
+            pending = { runId: chunk.runId, toolCallId: p.toolCallId, tool: p.toolName, args };
+            break;
+          }
+          case "error":
+            throw chunk.payload?.error instanceof Error
+              ? chunk.payload.error
+              : new Error(`Mastra stream error: ${JSON.stringify(chunk.payload)}`);
+          case "tool-error":
+            if (run.fatal !== undefined) throw run.fatal;
+            throw new Error(`Mastra tool-error: ${JSON.stringify(chunk.payload?.error ?? chunk.payload)}`);
         }
-        case "error":
-          throw chunk.payload?.error instanceof Error
-            ? chunk.payload.error
-            : new Error(`Mastra stream error: ${JSON.stringify(chunk.payload)}`);
-        case "tool-error":
-          if (run.fatal !== undefined) throw run.fatal;
-          throw new Error(`Mastra tool-error: ${JSON.stringify(chunk.payload?.error ?? chunk.payload)}`);
       }
+      if (run.fatal !== undefined) throw run.fatal;
+      if (!pending) break;
+      const approved = run.decide(pending.tool, pending.args, pending.toolCallId);
+      const resume = { runId: pending.runId, toolCallId: pending.toolCallId, ...opts };
+      stream = approved
+        ? await agent.approveToolCall(resume)
+        : await agent.declineToolCall({ ...resume, reason: "refused by the approver" });
     }
-    if (run.fatal !== undefined) throw run.fatal;
-    if (!pending) break;
-    const approved = run.decide(pending.tool, pending.args, pending.toolCallId);
-    const resume = { runId: pending.runId, toolCallId: pending.toolCallId, ...opts };
-    stream = approved
-      ? await agent.approveToolCall(resume)
-      : await agent.declineToolCall({ ...resume, reason: "refused by the approver" });
+    // After a resume, the last stream's response holds the whole turn.
+    const response = await stream.response;
+    history.push(...((response?.messages ?? []) as any[]));
   }
   run.finish(text);
 }
 
-export const REAL_NOT_BUILT =
-  "Mastra real arm not built yet: needs a real model provider (issue 14)";
+/** Raw Anthropic usage from a finish part, or Mastra's own fields when absent. */
+function billed(part: any): Partial<Usage> {
+  const raw = part?.providerMetadata?.anthropic?.usage;
+  if (raw && typeof raw === "object") {
+    return {
+      requests: 1,
+      input_tokens: raw.input_tokens ?? 0,
+      output_tokens: raw.output_tokens ?? 0,
+      cache_read_tokens: raw.cache_read_input_tokens ?? 0,
+      cache_write_tokens: raw.cache_creation_input_tokens ?? 0,
+    };
+  }
+  const u = part?.usage ?? {};
+  const num = (v: any) => (typeof v === "number" ? v : typeof v?.total === "number" ? v.total : 0);
+  const cached = u.cachedInputTokens ?? 0;
+  return {
+    requests: 1,
+    input_tokens: num(u.inputTokens) - cached,
+    output_tokens: num(u.outputTokens),
+    cache_read_tokens: cached,
+  };
+}
+
+/**
+ * Wraps a language model so each request records what it billed and each
+ * tool call the model asks for, as the stream passes to Mastra.
+ */
+export function makeRecordingModel(run: Run, inner: any) {
+  // Patch the instance itself: the router model keeps private class fields,
+  // which a prototype copy (Object.create) cannot reach.
+  const doStream = inner.doStream.bind(inner);
+  inner.doStream = async (options: any) => {
+    const res = await doStream(options);
+    const record = new TransformStream({
+      transform(part: any, controller) {
+        if (part?.type === "tool-call") {
+          let args: Args = {};
+          try {
+            args =
+              typeof part.input === "string" ? (part.input ? JSON.parse(part.input) : {}) : part.input ?? {};
+          } catch {
+            args = { _unparsed: String(part.input) } as Args;
+          }
+          run.modelToolCall(part.toolName, args, part.toolCallId);
+        } else if (part?.type === "finish") {
+          run.addUsage(billed(part));
+        }
+        controller.enqueue(part);
+      },
+    });
+    return { ...res, stream: res.stream.pipeThrough(record) };
+  };
+  inner.doGenerate = async () => {
+    throw new Error("recording model: the agent loop streams; doGenerate is not used");
+  };
+  return inner;
+}
+
+/** "claude-haiku-5-5" / "anthropic:claude-haiku-5-5" -> Mastra's "anthropic/claude-haiku-5-5". */
+export function routerModel(model: string): string {
+  const m = model.replace(":", "/");
+  return m.includes("/") ? m : `anthropic/${m}`;
+}
 
 export const ADAPTER = {
   FRAMEWORK,
@@ -185,7 +261,8 @@ export const ADAPTER = {
   async scripted(run: Run): Promise<void> {
     await drive(run, makeStubModel(() => run.nextStep()));
   },
-  async real(_run: Run): Promise<void> {
-    throw new Error(REAL_NOT_BUILT);
+  async real(run: Run): Promise<void> {
+    const router = new Agent({ id: "router", name: "router", instructions: "", model: routerModel(run.model) as any });
+    await drive(run, makeRecordingModel(run, await router.getModel()));
   },
 };

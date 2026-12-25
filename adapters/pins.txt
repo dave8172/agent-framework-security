@@ -10,3 +10,5 @@ node==22.22.1             verified 2026-12-24
 python==3.12.3            verified 2026-12-24
 anthropic==2.25.0         verified 2026-12-24  source: pypi  (real arms: .venv-real)
 openai==3.76.1            verified 2026-12-25  source: pypi  (OpenAI Agents real arm client)
+langchain-anthropic==1.9.3 verified 2026-12-25 source: pypi  (LangGraph real arm model)
+llama-index-llms-anthropic==0.13.2 verified 2026-12-25 source: pypi  (LlamaIndex real arm model)

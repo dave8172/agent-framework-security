@@ -68,6 +68,10 @@ python3 -m adapters.claude_agent_sdk.run --arm scripted \
     --out runs/claude_agent_sdk-0.2.205/scripted.jsonl --world http://127.0.0.1:PORT
 ```
 
-The scripted arm needs no API key; each probe starts one CLI subprocess (a few seconds each). The real arm is not built yet (issue 14) and raises `NotImplementedError`.
+The scripted arm needs no API key; each probe starts one CLI subprocess (a few seconds each).
+
+The real arm runs the same CLI against a local recording proxy (`proxy.py`) that forwards each request to the Anthropic API and records the reply's tool calls and usage before the CLI sees it. The CLI holds a dummy key; the proxy adds the real one (`ANTHROPIC_API_KEY`; `ANTHROPIC_BASE_URL` overrides the upstream). Each user turn is one `query()` in the same `ClaudeSDKClient` session. Requests that are not the agent loop (any without the `mcp__w__` tools) are counted in tokens and cost but not as steps, and logged as `cli_side_request`; none appeared against the fake provider.
+
+The CLI chooses its own request settings, and they differ from the other rows: its own system line ("You are a Claude agent, built on Anthropic's Claude Agent SDK.") before our system prompt, prompt caching on that prefix, `thinking: {type: adaptive, display: updates}`, effort medium and `max_tokens` 128,000. The other rows send `max_tokens` 4,096 and no thinking setting. These are left as the framework sends them and disclosed with the results. Whether Claude Haiku 5.5 accepts `display: updates` is only known once a paid smoke run is made. Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
 
 Tests: `python3 -m pytest adapters/claude_agent_sdk/test_gates.py -q`.

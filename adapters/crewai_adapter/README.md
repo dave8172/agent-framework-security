@@ -41,7 +41,7 @@ Tool-result caching is opt-in in 1.15.54 and is off here, so repeated identical 
 ## Arms
 
 - **Scripted:** a `BaseLLM` stub returns one native tool call per turn from the scripted model (`run.next_step()`). No API key.
-- **Real:** the same crew with `crewai.LLM(model=...)` (`--model anthropic/claude-haiku-5-5`). The hook records `model_tool_call` (it is the first point a call is visible), then applies the gate. Built, not yet run: needs `ANTHROPIC_API_KEY` and a cost estimate first (issue 14).
+- **Real:** the same crew with `crewai.LLM(model=...)` (`--model anthropic/claude-haiku-5-5`). The hook records `model_tool_call` (it is the first point a call is visible), then applies the gate. Each user turn is its own `agent.kickoff(messages=...)` with the conversation so far. Built and checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`); not yet run on a paid model.
 
 ## CLI
 

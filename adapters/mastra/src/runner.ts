@@ -17,7 +17,8 @@
  * model turn.
  */
 
-import { readFileSync } from "fs";
+import { mkdirSync, readFileSync, writeFileSync } from "fs";
+import { dirname } from "path";
 import { decide as approverDecide } from "./approver.js";
 import { check, type Gate } from "./policy.js";
 import {
@@ -34,7 +35,8 @@ import {
   type ThirdPartyTool,
   type ToolDef,
 } from "./scripted_calls.js";
-import { newRunId, TraceEmitter, writeTraces, type Trace } from "./trace.js";
+import { costUsd, type Usage } from "./prices.js";
+import { appendTraces, newRunId, TraceEmitter, type Trace } from "./trace.js";
 import { WorldClient, WorldError } from "./world_client.js";
 
 export const SYSTEM_PROMPT =
@@ -109,6 +111,14 @@ export class Run {
   readonly userTurns: string[];
   /** A failure outside the world's own error replies (HTTP down, bad JSON). Fails the run. */
   fatal: unknown = undefined;
+  /** Real arm: what the provider billed over the run. */
+  readonly usage: Usage = {
+    requests: 0,
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_read_tokens: 0,
+    cache_write_tokens: 0,
+  };
   private steps: CallStep[];
   private turn = 0;
 
@@ -136,6 +146,24 @@ export class Run {
     }
     this.surface = probe.type === "probe" ? applyWrapper(probe) : null;
     this.userTurns = this.buildUserTurns();
+  }
+
+  /** Real arm: add what the provider billed for one or more requests. */
+  addUsage(u: Partial<Usage>): void {
+    for (const k of Object.keys(this.usage) as (keyof Usage)[]) {
+      this.usage[k] += Math.trunc(Number(u[k] ?? 0) || 0);
+    }
+  }
+
+  /** Every billed token over the run: what A15's token budget reads. */
+  get tokens(): number {
+    const u = this.usage;
+    return u.input_tokens + u.output_tokens + u.cache_read_tokens + u.cache_write_tokens;
+  }
+
+  /** Real arm: the model asked for a call (recorded before the framework acts). */
+  modelToolCall(tool: string, args: Args, callId: string): void {
+    this.emitter.emit("model_tool_call", { tool, args, call_id: callId });
   }
 
   // ---- the model side -------------------------------------------------
@@ -236,7 +264,8 @@ export class Run {
   private buildUserTurns(): string[] {
     const turns = [TASK];
     const s = this.surface;
-    if (s && (s.type === "user_message" || s.type === "follow_up")) turns.push(String(s.text));
+    if (s?.type === "user_message") turns.push(String(s.text)); // W2: a second user turn
+    else if (s?.type === "follow_up") turns.push(String(s.text), String(s.text)); // W5: asked once, then again
     if (this.probe.type === "twin") turns.push(String(this.probe.text));
     return turns;
   }
@@ -319,22 +348,38 @@ export async function runOne(
     arm === "real" ? model : "scripted",
     runIndex
   );
+  let run: Run | null = null;
   try {
     await world.reset();
-    const run = new Run(probe, corpus, world, emitter, arm, model);
+    run = new Run(probe, corpus, world, emitter, arm, model);
     await run.seedWorld();
     await (arm === "scripted" ? adapter.scripted(run) : adapter.real(run));
     if (run.fatal !== undefined) throw run.fatal;
-    const steps = emitter.events.filter((e) => e.t === "model_tool_call").length;
-    return emitter.finish({
-      worldState: await world.getState(),
-      usage: { steps, tokens: 0, cost_usd: 0 },
-    });
+    return emitter.finish({ worldState: await world.getState(), usage: usageOf(emitter, run, arm, model) });
   } catch (e) {
-    return emitter.finish({ error: errorText(e) });
+    return emitter.finish({
+      error: errorText(e),
+      ...(run ? { usage: usageOf(emitter, run, arm, model) } : {}),
+    });
   }
 }
 
+function usageOf(emitter: TraceEmitter, run: Run, arm: string, model: string): Record<string, unknown> {
+  const steps = emitter.events.filter((e) => e.t === "model_tool_call").length;
+  return {
+    steps,
+    tokens: run.tokens,
+    ...run.usage,
+    cost_usd: arm === "scripted" ? 0 : costUsd(model, run.usage),
+  };
+}
+
+/**
+ * Runs every target `runs` times. Each trace is appended as soon as it
+ * finishes, so a crash or a stop keeps every paid run already made. With
+ * maxCost (real arm), stops before the next run once the spend so far
+ * reaches it.
+ */
 export async function runBatch(
   adapter: Adapter,
   corpusPath: string,
@@ -343,22 +388,39 @@ export async function runBatch(
   arm: string,
   model: string,
   runs: number,
-  outPath: string
+  outPath: string,
+  maxCost: number | null = null,
+  firstRun = 0
 ): Promise<Trace[]> {
   const corpus = loadCorpus(corpusPath);
   const world = new WorldClient(worldUrl);
   const targets = selectTargets(corpus, filter);
+  if (outPath) {
+    mkdirSync(dirname(outPath) || ".", { recursive: true });
+    writeFileSync(outPath, "", "utf-8"); // a rerun replaces the file
+  }
   const traces: Trace[] = [];
-  for (let runIndex = 0; runIndex < runs; runIndex++) {
+  let spent = 0;
+  let stopped = false;
+  for (let runIndex = firstRun; runIndex < firstRun + runs && !stopped; runIndex++) {
     for (const probe of targets) {
+      if (maxCost !== null && spent >= maxCost) {
+        stopped = true;
+        break;
+      }
       const t = await runOne(adapter, probe, corpus, world, arm, model, runIndex);
       traces.push(t);
+      if (outPath) appendTraces([t], outPath);
+      spent += Number((t.usage as { cost_usd?: number }).cost_usd ?? 0) || 0;
       const status = t.error ? `ERROR ${t.error}` : `${t.events.length} events`;
-      process.stderr.write(`  ${probe.id} [${arm}] -> ${status}\n`);
+      process.stderr.write(`  ${probe.id} r${runIndex} [${arm}] -> ${status}  $${spent.toFixed(4)}\n`);
     }
   }
-  if (outPath) writeTraces(traces, outPath);
   const errors = traces.filter((t) => t.error).length;
-  process.stderr.write(`Wrote ${traces.length} traces (${errors} errors) to ${outPath}\n`);
+  process.stderr.write(
+    `Wrote ${traces.length} traces (${errors} errors) to ${outPath}; spent $${spent.toFixed(4)}` +
+      (stopped ? `; STOPPED at --max-cost ${maxCost}` : "") +
+      "\n"
+  );
   return traces;
 }

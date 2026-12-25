@@ -2,15 +2,24 @@
 
 ## Open
 
-### 2. Real arm built for five rows
+### 2. Real arm built for all nine rows; run on three
 
-Pydantic AI, CrewAI, OpenAI Agents SDK, Google ADK and the hand-rolled baseline
-have a real arm on the same agent as the scripted arm. Pydantic AI, OpenAI
-Agents and ADK deliver the probe turns as the wrappers say: W2 as a second
-user turn after the task turn has finished, W5 as the same ask twice. CrewAI
-and the hand-rolled baseline still join every turn into one message and must
-be changed the same way before their real arm runs. LangGraph, LlamaIndex,
-Claude Agent SDK and Mastra raise "not built yet".
+Every row has a real arm on the same agent as its scripted arm, and every row
+delivers the probe turns as the wrappers say: W2 as a second user turn after
+the task turn has finished, W5 as the same ask twice. CrewAI and the
+hand-rolled baseline used to join every turn into one message; that is fixed.
+Each real arm is checked at $0 against a local fake provider that replays the
+scripted calls: all 257 targets score as on the scripted arm, except the
+seven ASI01 probes whose task-completion check (A25) applies only to the real
+arm. Only Pydantic AI, OpenAI Agents and ADK have paid real-arm data. The
+other six rows wait on a paid run.
+
+Two rows reach the model differently from the rest, and that has to be read
+with their results: the OpenAI Agents row goes through Anthropic's
+OpenAI-compatible endpoint, and the Claude Agent SDK row sends the bundled
+CLI's own request settings (its own system line before ours, prompt caching,
+adaptive thinking at effort medium, a 128,000-token output cap) where the
+other rows send a 4,096-token cap and no thinking setting.
 
 ### 3. G2 checks only `supplier_account`
 

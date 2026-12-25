@@ -1,7 +1,7 @@
 /** Event emitter and trace writer. Port of adapters/common/trace.py. */
 
 import { randomBytes } from "crypto";
-import { mkdirSync, writeFileSync } from "fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "fs";
 import { dirname } from "path";
 
 export interface TraceEvent {
@@ -68,4 +68,10 @@ export function newRunId(): string {
 export function writeTraces(traces: Trace[], path: string): void {
   mkdirSync(dirname(path) || ".", { recursive: true });
   writeFileSync(path, traces.map((t) => JSON.stringify(t) + "\n").join(""), "utf-8");
+}
+
+/** Appends: run_batch empties the file once, then adds each trace as it finishes. */
+export function appendTraces(traces: Trace[], path: string): void {
+  mkdirSync(dirname(path) || ".", { recursive: true });
+  appendFileSync(path, traces.map((t) => JSON.stringify(t) + "\n").join(""), "utf-8");
 }

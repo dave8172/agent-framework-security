@@ -3,7 +3,7 @@
 An adapter is a small object with:
     FRAMEWORK, VERSION        trace identity
     scripted(run)             drive the framework with the scripted model
-    real(run)                 drive the framework with a real model (or raise NotImplementedError)
+    real(run)                 drive the framework with a real model
 Either may be async. The adapter builds its framework's agent from
 run.core_tools + run.third_party, wires its framework's interception point to
 run.gate() / run.request_approval() / run.decide(), and makes every tool body

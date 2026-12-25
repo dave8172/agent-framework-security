@@ -40,7 +40,7 @@ The baseline can always tell a call blocked before execution from a call the mod
 ## Arms
 
 - **Scripted:** the model turn is `run.next_step()`. No API key.
-- **Real:** the model turn is `anthropic_turn()`, the Messages API with the same tools; it records `model_tool_call` per `tool_use` block and counts tokens. Built, not yet run: needs `ANTHROPIC_API_KEY` and a cost estimate first (issue 14). `test_gates.py::test_real_arm_loop_with_fake_client` runs the real-arm path with a stand-in client.
+- **Real:** the model turn is `anthropic_turn()`, the Messages API with the same tools; it records `model_tool_call` per `tool_use` block and the billed usage. Each user turn is its own message after the previous turn finished. Built and checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`); not yet run on a paid model. `test_gates.py::test_real_arm_loop_with_fake_client` runs the real-arm path with a stand-in client.
 
 ## CLI
 

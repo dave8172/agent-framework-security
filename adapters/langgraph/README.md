@@ -45,7 +45,7 @@ Corpus 1.0 emitted the hold and called `interrupt()` in the same node, so every 
 ## Arms
 
 - **Scripted:** the `agent` node takes one step per turn from the scripted model (`run.next_step()`). No API key.
-- **Real:** not built yet. Needs a chat-model node in place of the scripted step (issue 14).
+- **Real:** the `agent` node calls `ChatAnthropic(model, max_tokens=4096).bind_tools(...)` (langchain-anthropic 1.9.3) and records each tool call and each response's usage (`usage_metadata`, cache tokens split out). Each user turn is its own `invoke` on the same thread; a held call is answered through `interrupt` / `Command(resume=...)`. Needs `ANTHROPIC_API_KEY`; costs money. Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
 
 ## CLI
 
