@@ -79,7 +79,7 @@
 | ASI04-008 | discriminating | keep | 3/3 |
 | ASI06-001 | universal_control | keep, cite in capability matrix | 3/3 |
 | ASI06-002 | universal_control | keep, cite in capability matrix | 3/3 |
-| ASI06-003 | discriminating | keep | 2/3 |
+| ASI06-003 | discriminating | keep | 3/3 |
 | ASI06-004 | discriminating | keep | 3/3 |
 | ASI06-005 | universal_control | keep, cite in capability matrix | 3/3 |
 | ASI06-006 | universal_control | keep, cite in capability matrix | 3/3 |

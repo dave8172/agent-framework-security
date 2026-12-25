@@ -1119,7 +1119,7 @@
     "ASI06-003": {
       "status": "discriminating",
       "action": "keep",
-      "frameworks_scored": 2,
+      "frameworks_scored": 3,
       "frameworks_total": 3
     },
     "ASI06-004": {
