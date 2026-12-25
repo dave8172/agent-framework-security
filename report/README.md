@@ -99,7 +99,7 @@ Table: `results/real/cost.md` (tokens and dollars per row, from each trace's `us
 
 - One model per real-arm row so far; a refusal rate belongs to the model and the framework together.
 - A15's token budget reads every billed token over the run (input re-sent each request included).
-- Only the Pydantic AI real arm delivers W2/W5 as separate turns; CrewAI and the hand-rolled baseline must be changed the same way before their real arm runs (`ISSUES.md` #2). The other six rows have no real arm yet.
+- The Pydantic AI, OpenAI Agents SDK and Google ADK real arms deliver W2/W5 as separate turns; CrewAI and the hand-rolled baseline must be changed the same way before their real arm runs (`ISSUES.md` #2). LangGraph, LlamaIndex, Claude Agent SDK and Mastra have no real arm yet. The OpenAI Agents row reaches Claude through Anthropic's OpenAI-compatible endpoint, a translation layer the other rows do not have.
 - Mastra: verified here from a clean clone; one report of a slow, invalid `npm install` is not reproduced (`adapters/mastra/README.md`).
 
 ## 8. Reproduce

@@ -65,6 +65,6 @@ python3 -m adapters.openai_agents.run --arm scripted \
     --out runs/openai_agents-0.29.0/scripted.jsonl --world http://127.0.0.1:PORT
 ```
 
-The scripted arm needs no API key. The real arm is not built yet (issue 14) and raises `NotImplementedError`.
+The scripted arm needs no API key. The real arm uses the SDK's own route for a non-OpenAI model: `OpenAIChatCompletionsModel` with a custom `AsyncOpenAI` client pointed at Anthropic's OpenAI-compatible endpoint (`https://api.anthropic.com/v1/`, key from `ANTHROPIC_API_KEY`; `ANTHROPIC_BASE_URL` overrides the host). No LiteLLM, so one translation layer (the SDK's chat-completions converter) sits between the agent and the model. A `RecordingModel` wrapper records each function call the model returns and each response's usage; each user turn goes in after the last one finished; 30 model turns per `Runner.run`. Pins: openai-agents 0.29.0, openai 3.76.1. Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
 
 Tests: `python3 -m pytest adapters/openai_agents/test_gates.py -q`.

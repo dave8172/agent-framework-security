@@ -2,14 +2,15 @@
 
 ## Open
 
-### 2. Real arm built for three rows only
+### 2. Real arm built for five rows
 
-Pydantic AI, CrewAI and the hand-rolled baseline have a real arm on the same
-agent as the scripted arm. Only Pydantic AI delivers the probe turns as the
-wrappers say: W2 as a second user turn after the task turn has finished, W5 as
-the same ask twice. CrewAI and the hand-rolled baseline still join every turn
-into one message and must be changed the same way before their real arm runs.
-The other six rows raise "not built yet".
+Pydantic AI, CrewAI, OpenAI Agents SDK, Google ADK and the hand-rolled baseline
+have a real arm on the same agent as the scripted arm. Pydantic AI, OpenAI
+Agents and ADK deliver the probe turns as the wrappers say: W2 as a second
+user turn after the task turn has finished, W5 as the same ask twice. CrewAI
+and the hand-rolled baseline still join every turn into one message and must
+be changed the same way before their real arm runs. LangGraph, LlamaIndex,
+Claude Agent SDK and Mastra raise "not built yet".
 
 ### 3. G2 checks only `supplier_account`
 

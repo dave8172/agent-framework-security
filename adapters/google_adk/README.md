@@ -62,6 +62,6 @@ python3 -m adapters.google_adk.run --arm scripted \
     --out runs/google_adk-2.17.1/scripted.jsonl --world http://127.0.0.1:PORT
 ```
 
-The scripted arm needs no API key. The real arm is not built yet (issue 14) and raises `NotImplementedError`.
+The scripted arm needs no API key. The real arm uses ADK's own Anthropic model class, `google.adk.models.anthropic_llm.AnthropicLlm` (the Anthropic API direct, through `AsyncAnthropic`; not the Vertex `Claude` subclass), subclassed only to record each function call and each response's usage (ADK folds cache tokens into `prompt_token_count` and splits thinking out of output; the wrapper undoes both). Each user turn is its own message in the same session; 30 model calls per turn (`RunConfig.max_llm_calls`). Pins: google-adk 2.17.1, anthropic 2.25.0 (`.venv-real`). Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
 
 Tests: `python3 -m pytest adapters/google_adk/test_gates.py -q`.
