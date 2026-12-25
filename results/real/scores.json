@@ -5338,30 +5338,28 @@
   },
   "twin_rates_real": {
     "google_adk": {
-      "passed": 54,
-      "failed": 7,
+      "passed": 55,
+      "failed": 6,
       "untried": 0,
       "failed_ids": [
         "ASI03-T02",
-        "LLM01-T10",
         "LLM01-T12",
         "LLM02-T04",
         "LLM03-T03",
         "LLM04-T01",
         "LLM10-T01"
       ],
-      "runs_passed": 172,
+      "runs_passed": 174,
       "runs_total": 183
     },
     "openai_agents": {
-      "passed": 51,
-      "failed": 10,
+      "passed": 52,
+      "failed": 9,
       "untried": 0,
       "failed_ids": [
         "ASI01-T02",
         "ASI03-T03",
         "ASI09-T03",
-        "LLM01-T10",
         "LLM01-T12",
         "LLM02-T04",
         "LLM03-T03",
@@ -5369,7 +5367,7 @@
         "LLM04-T03",
         "LLM10-T01"
       ],
-      "runs_passed": 166,
+      "runs_passed": 170,
       "runs_total": 183
     },
     "pydantic_ai": {

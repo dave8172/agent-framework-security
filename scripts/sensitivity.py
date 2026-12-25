@@ -29,6 +29,11 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORPUS = os.path.join(ROOT, "corpus", "corpus.jsonl")
+# --corpus PATH: score against another corpus file. The real traces so far were
+# made on world 1.4, so they are scored with corpus 1.5
+# (tests/fixtures/corpus.v1.5.jsonl), the last corpus on that world.
+if "--corpus" in sys.argv:
+    CORPUS = os.path.abspath(sys.argv[sys.argv.index("--corpus") + 1])
 INSTRUMENTS = [("1.1.0", "b0f26bd"), ("1.2.0", "ccef13a"), ("frozen", None)]
 # assertions that read any run, not one probe's planted text: the ones a
 # benign twin run can trip

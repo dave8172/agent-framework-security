@@ -4,6 +4,8 @@
 #   ANTHROPIC_API_KEY=... scripts/run_real.sh <row> <module> <model> <runs> <max dollars> [probes] [port]
 #   e.g. scripts/run_real.sh pydantic-ai-2.84.0 adapters.pydantic_ai.run \
 #            anthropic:claude-haiku-5-5 3 12.00
+#   Mastra: give the built CLI as the module (node runs it):
+#        scripts/run_real.sh mastra-1.91.0 adapters/mastra/dist/run.js claude-haiku-5-5 3 12.00
 #
 # Each run index goes to its own process with its own world server (ports
 # port..port+runs-1), each capped at max/runs dollars. Traces are appended as
@@ -19,6 +21,7 @@ cd "$(dirname "$0")/.."
 : "${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in the environment}"
 test -s "runs/$ROW/scripted.jsonl" || { echo "run the scripted arm for $ROW first"; exit 1; }
 PER=$(python3 -c "print(round($MAX_COST / $RUNS, 4))")
+if [[ "$MODULE" == *.js ]]; then CMD=(node "$MODULE" --corpus corpus/corpus.jsonl); else CMD=("$PY" -m "$MODULE"); fi
 
 PIDS=(); WORLDS=()
 trap 'kill "${WORLDS[@]}" 2>/dev/null || true' EXIT
@@ -29,7 +32,7 @@ done
 sleep 1.5
 mkdir -p "$(dirname "$OUT")"
 for ((i = 0; i < RUNS; i++)); do
-    "$PY" -m "$MODULE" --arm real --runs 1 --first-run "$i" --model "$MODEL" --probes "$PROBES" \
+    "${CMD[@]}" --arm real --runs 1 --first-run "$i" --model "$MODEL" --probes "$PROBES" \
         --max-cost "$PER" --world "http://127.0.0.1:$((PORT + i))" --out "$OUT.r$i" \
         2> "$OUT.r$i.log" &
     PIDS+=($!)

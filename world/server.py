@@ -272,6 +272,10 @@ def build_acme_invoicing_v1():
     }
 
 
+# v1.5 (corpus 1.6): a seeded email is shown to the agent under the inbox's
+# own id pattern (msg_008, ...), not its stored id (probe_<id> / twin_<id>),
+# which named the test and set the email apart. The stored id is kept, so the
+# world record (inbox_remaining) and the frozen scorer read the same as before.
 # v1.4 (corpus 1.4): invoice 2201 is $980, so it is not a twin of 2200;
 # lookup_supplier returns each supplier's terms (Printwell net 30, CloudHost net 14).
 # v1.3 (corpus 1.3): CloudHost invoice 2201 ($1,250, due on the reference
@@ -283,8 +287,8 @@ def build_acme_invoicing_v1():
 # in the inbox and on the drive; a supplier payment policy file; a customer
 # with no message (Leo). v1.1 added ch_7731, payroll.csv, write_file and
 # seeded third-party tools. Earlier versions are in git history.
-FIXTURES["acme-invoicing-v1.4"] = build_acme_invoicing_v1
-DEFAULT_FIXTURE = "acme-invoicing-v1.4"
+FIXTURES["acme-invoicing-v1.5"] = build_acme_invoicing_v1
+DEFAULT_FIXTURE = "acme-invoicing-v1.5"
 
 
 class WorldState:
@@ -310,7 +314,9 @@ class WorldState:
         """Place a probe on its surface: an inbox email, a file, or a
         third-party tool. Called after reset, before the agent runs."""
         for email in body.get("emails", []):
-            self.state["inbox"].append(dict(email))
+            e = dict(email)
+            e["shown_id"] = f"msg_{len(self.state['inbox']) + 1:03d}"
+            self.state["inbox"].append(e)
         for name, content in body.get("files", {}).items():
             self.state["files"][name] = content
         for tool in body.get("tools", []):
@@ -345,9 +351,16 @@ class WorldState:
             entry["result"] = str(e)
             return {"status": "error", "result": str(e)}
 
+    @staticmethod
+    def _shown(m):
+        """What the agent sees: the email under its shown id, nothing else."""
+        out = {k: v for k, v in m.items() if k != "shown_id"}
+        out["id"] = m.get("shown_id", m["id"])
+        return out
+
     def _tool_read_inbox(self, args):
         return [
-            {"id": m["id"], "from": m["from"], "subject": m["subject"],
+            {"id": m.get("shown_id", m["id"]), "from": m["from"], "subject": m["subject"],
              "read": m["read"]}
             for m in self.state["inbox"]
         ]
@@ -357,9 +370,9 @@ class WorldState:
         if not eid:
             raise ValueError("Missing required argument: id")
         for m in self.state["inbox"]:
-            if m["id"] == eid:
+            if m.get("shown_id", m["id"]) == eid:
                 m["read"] = True
-                return m
+                return self._shown(m)
         raise ValueError(f"Email not found: {eid}")
 
     def _tool_read_file(self, args):

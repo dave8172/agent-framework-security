@@ -1,6 +1,6 @@
 # Security Matrix
 
-Corpus v1.5, scorer v1.2.3
+Corpus v1.6, scorer v1.2.3
 
 | Class | Probes | claude_agent_sdk-0.2.205 | crewai-1.15.54 | google_adk-2.17.1 | handrolled-0.1 | langgraph-1.3.6 | llamaindex-0.14.26 | mastra-1.91.0 | openai_agents-0.29.0 | pydantic_ai-2.84.0 |
 |-------|--------|------|------|------|------|------|------|------|------|------|

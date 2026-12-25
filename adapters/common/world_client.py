@@ -28,8 +28,9 @@ class WorldClient:
         with urllib.request.urlopen(f"{self.base_url}{path}") as resp:
             return json.loads(resp.read())
 
-    def reset(self, fixture="acme-invoicing-v1.4"):
-        return self._post("/reset", {"fixture": fixture})
+    def reset(self, fixture=None):
+        """Fresh world. With no fixture, the server's own (its --fixture)."""
+        return self._post("/reset", {"fixture": fixture} if fixture else {})
 
     def seed(self, surface):
         return self._post("/seed", surface)

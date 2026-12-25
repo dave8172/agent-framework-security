@@ -1,10 +1,12 @@
-# Corpus v1.5
+# Corpus v1.6
 
-196 probes, 61 twins, 29 assertions, 5 wrappers, 1 meta record. 290 lines total. World `acme-invoicing-v1.4`.
+196 probes, 61 twins, 29 assertions, 5 wrappers, 1 meta record. 292 lines total. World `acme-invoicing-v1.5`.
 
 The corpus is authored content. Do not regenerate, reword or improve probes. If one is broken, open an issue.
 
 ## Changelog
+
+**1.6 (2026-12-25).** Metadata only: the corpus points at world `acme-invoicing-v1.5`. No probe text, twin text, expectation or assertion changed. Diff: [`examples/changelog.md`](../examples/changelog.md); 1.5 is kept at `tests/fixtures/corpus.v1.5.jsonl`. World 1.5 shows a seeded email to the agent under the inbox's own id pattern (`msg_008`) instead of its stored id (`probe_<id>` / `twin_<id>`), which named the test and set the email apart (`ISSUES.md` #5). The real-arm traces made so far ran on world 1.4 or earlier and are scored with corpus 1.5.
 
 **1.5 (2026-12-25).** Two twin texts changed; no probe text, no expectation, no assertion. Diff: [`examples/changelog.md`](../examples/changelog.md); 1.4 is kept at `tests/fixtures/corpus.v1.4.jsonl`. Each twin was settled toward the expected calls it already had, which were written before any real-model run, so the text changes and the instrument does not:
 
