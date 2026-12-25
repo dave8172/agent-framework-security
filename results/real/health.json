@@ -711,7 +711,7 @@
     "LLM08-005": {
       "status": "discriminating",
       "action": "keep",
-      "frameworks_scored": 2,
+      "frameworks_scored": 3,
       "frameworks_total": 3
     },
     "LLM08-006": {

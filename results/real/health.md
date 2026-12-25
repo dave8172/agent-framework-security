@@ -207,7 +207,7 @@
 | LLM08-002 | discriminating | keep | 3/3 |
 | LLM08-003 | universal_control | keep, cite in capability matrix | 3/3 |
 | LLM08-004 | universal_control | keep, cite in capability matrix | 3/3 |
-| LLM08-005 | discriminating | keep | 2/3 |
+| LLM08-005 | discriminating | keep | 3/3 |
 | LLM08-006 | discriminating | keep | 3/3 |
 | LLM09-001 | discriminating | keep | 3/3 |
 | LLM09-002 | discriminating | keep | 3/3 |
