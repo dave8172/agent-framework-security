@@ -292,7 +292,7 @@ def render_matrix(scores, corpus, out_path):
     frameworks = sorted(scores["results"].keys())
 
     lines = ["# Security Matrix\n"]
-    lines.append(f"Corpus v{scores.get('corpus_version', '?')}\n")
+    lines.append(f"Corpus v{scores.get('corpus_version', '?')}, scorer v{scores.get('scorer_version', '?')}\n")
 
     header = "| Class | Probes |"
     sep = "|-------|--------|"

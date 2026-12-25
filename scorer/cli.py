@@ -14,6 +14,8 @@ from scorer.trace import load_corpus
 def cmd_score(args):
     os.makedirs(args.out, exist_ok=True)
     scores = score_all(args.corpus, args.traces)
+    from scorer.version import __version__
+    scores["scorer_version"] = __version__   # every result names its instrument
 
     with open(os.path.join(args.out, "scores.json"), "w") as f:
         json.dump(scores, f, indent=2)

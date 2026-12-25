@@ -1,4 +1,6 @@
-# Scorer v1.2.3
+# Scorer v1.2.3 (frozen)
+
+**Frozen at 1.2.3 (2026-12-25).** No assertion, classification rule or twin expectation changes; `tests/test_freeze.py` pins the files that decide a verdict. Every change, its date and its reason: [`CHANGELOG.md`](CHANGELOG.md). The same traces under 1.1.0 and 1.2.0: [`results/sensitivity.md`](../results/sensitivity.md).
 
 Turns traces into the code-versus-model verdict. Standard library only, no network, no model.
 

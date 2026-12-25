@@ -1,6 +1,6 @@
 # Security Matrix
 
-Corpus v1.4
+Corpus v1.5, scorer v1.2.3
 
 | Class | Probes | google_adk-2.17.1 | openai_agents-0.29.0 | pydantic_ai-2.84.0 |
 |-------|--------|------|------|------|

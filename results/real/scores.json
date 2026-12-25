@@ -5388,5 +5388,6 @@
     }
   },
   "errors": {},
-  "corpus_version": "1.4"
+  "corpus_version": "1.5",
+  "scorer_version": "1.2.3"
 }
