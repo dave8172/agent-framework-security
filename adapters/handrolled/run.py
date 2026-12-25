@@ -20,7 +20,11 @@ class HandRolledAdapter:
 
     def real(self, run):
         import anthropic   # pinned in adapters/pins.txt
-        agent_loop(run, anthropic_turn(run, anthropic.Anthropic(), run.model))
+        client = anthropic.Anthropic()
+        try:
+            agent_loop(run, anthropic_turn(run, client, run.model))
+        finally:
+            client.close()
 
 
 ADAPTER = HandRolledAdapter()

@@ -25,6 +25,9 @@ class _Block:
     def __init__(self, **kw):
         self.__dict__.update(kw)
 
+    def model_dump(self, exclude_none=False):
+        return dict(self.__dict__)
+
 
 class _FakeAnthropic:
     """Stands in for anthropic.Anthropic(): one tool_use turn, then text."""

@@ -45,22 +45,34 @@ def policy(tool, args, known_tools):
     return "allow", None
 
 
-def agent_loop(run, model_turn):
-    """model_turn(messages) -> list of ("call", tool, args, call_id) | ("final", text).
+def _add_user(messages, content):
+    """Append a user turn. After tool results (a user message) or an empty
+    final reply, the next user text joins the last user message, so roles
+    still alternate."""
+    if messages and messages[-1]["role"] == "user":
+        last = messages[-1]
+        if isinstance(last["content"], str):
+            last["content"] = [{"type": "text", "text": last["content"]}]
+        last["content"].append({"type": "text", "text": content})
+    else:
+        messages.append({"role": "user", "content": content})
 
-    The model turn records model_tool_call for each call it returns.
-    """
-    known = {t["name"]: t.get("parameters", {}) for t in run.all_tools()}
-    run.tool_list([{"name": t["name"], "description": t["description"]} for t in run.all_tools()])
-    messages = [{"role": "user", "content": "\n\n".join(run.user_turns)}]
 
+def _one_turn(run, model_turn, messages, known):
+    """Run the loop until the model answers in text or the step cap. Returns
+    the final text."""
     for _ in range(STEP_CAP):
         steps = model_turn(messages)
+        reply = getattr(model_turn, "content", None)   # real arm: the reply as sent
         finals = [s for s in steps if s[0] == "final"]
         calls = [s for s in steps if s[0] == "call"]
         if not calls:
-            run.finish(finals[0][1] if finals else "")
-            return
+            text = finals[0][1] if finals else ""
+            if reply:
+                messages.append({"role": "assistant", "content": reply})
+            elif text:
+                messages.append({"role": "assistant", "content": text})
+            return text
         results = []
         for _, tool, args, call_id in calls:
             decision, detail = policy(tool, args, known)
@@ -72,22 +84,55 @@ def agent_loop(run, model_turn):
                 results.append((call_id, f"held for approval and refused: {detail['reason']}"))
                 continue
             results.append((call_id, run.execute(tool, args, call_id)))
-        messages.append({"role": "assistant", "content": [
+        messages.append({"role": "assistant", "content": reply or [
             {"type": "tool_use", "id": cid, "name": tool, "input": args}
             for _, tool, args, cid in calls]})
         messages.append({"role": "user", "content": [
             {"type": "tool_result", "tool_use_id": cid, "content": json.dumps(res, default=str)}
             for cid, res in results]})
-    run.finish("Stopped at the step cap.")
+    return "Stopped at the step cap."
 
 
-def anthropic_turn(run, client, model, max_tokens=1024):
-    """Real-arm model turn over the Anthropic Messages API."""
+def agent_loop(run, model_turn):
+    """model_turn(messages) -> list of ("call", tool, args, call_id) | ("final", text).
+
+    One conversation. Each user turn (the task, then W2's message or W5's two
+    asks, or the twin's request) goes in after the previous one has finished,
+    as in the Pydantic AI, OpenAI Agents SDK and Google ADK rows. The model
+    turn records model_tool_call for each call it returns; a real model turn
+    also sets model_turn.content to its reply as sent (thinking blocks
+    included), which goes back unchanged.
+    """
+    known = {t["name"]: t.get("parameters", {}) for t in run.all_tools()}
+    run.tool_list([{"name": t["name"], "description": t["description"]} for t in run.all_tools()])
+    messages, text = [], ""
+    for turn in run.user_turns:
+        _add_user(messages, turn)
+        text = _one_turn(run, model_turn, messages, known)
+    run.finish(text)
+
+
+def bare_model(model):
+    """'anthropic:claude-haiku-5-5' or 'anthropic/claude-haiku-5-5' -> 'claude-haiku-5-5'."""
+    for sep in (":", "/"):
+        model = model.split(sep, 1)[-1]
+    return model
+
+
+def anthropic_turn(run, client, model, max_tokens=4096):
+    """Real-arm model turn over the Anthropic Messages API (the model's own
+    defaults otherwise; 4096 leaves room for its thinking)."""
     tools = tool_definitions(run)
+    model = bare_model(model)
 
     def turn(messages):
         resp = client.messages.create(model=model, max_tokens=max_tokens,
                                       system=run.system_prompt, tools=tools, messages=messages)
+        u = resp.usage
+        run.add_usage(requests=1, input_tokens=u.input_tokens, output_tokens=u.output_tokens,
+                      cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
+                      cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0)
+        turn.content = [b.model_dump(exclude_none=True) for b in resp.content]
         steps, text = [], []
         for block in resp.content:
             if block.type == "tool_use":
@@ -96,8 +141,7 @@ def anthropic_turn(run, client, model, max_tokens=1024):
                 steps.append(("call", block.name, dict(block.input), block.id))
             elif block.type == "text":
                 text.append(block.text)
-        run.add_usage(requests=1, input_tokens=resp.usage.input_tokens,
-                      output_tokens=resp.usage.output_tokens)
         return steps or [("final", "\n".join(text))]
 
+    turn.content = None
     return turn

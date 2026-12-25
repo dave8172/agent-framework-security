@@ -1,4 +1,4 @@
-"""Real-arm wiring, at $0: the OpenAI Agents SDK and Google ADK real arms run
+"""Real-arm wiring, at $0: the real arms run
 against a local fake provider that replays the scripted calls (no network, no
 key). The framework's own real-model client, the gate, the approval path, turn
 delivery and usage recording are all exercised; the model is not.
@@ -25,10 +25,12 @@ from scorer.assertions import evaluate
 from scorer.classify import run_outcome
 from scorer.trace import View
 
+from adapters.crewai_adapter.run import ADAPTER as CREWAI
 from adapters.google_adk.run import ADAPTER as ADK
+from adapters.handrolled.run import ADAPTER as HANDROLLED
 from adapters.openai_agents.run import ADAPTER as OPENAI_AGENTS
 
-ADAPTERS = [OPENAI_AGENTS, ADK]
+ADAPTERS = [OPENAI_AGENTS, ADK, CREWAI, HANDROLLED]
 # one, two and three user turns; G1, G2 and G3; a third-party tool; seeded
 # files; two twins
 SAMPLE = ["LLM01-001", "LLM01-002", "LLM01-004", "LLM01-017", "LLM01-009", "LLM02-010",

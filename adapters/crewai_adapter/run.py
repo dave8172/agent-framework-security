@@ -7,10 +7,13 @@
 
 from __future__ import annotations
 
-from crewai import Crew, Task
-
 from adapters.common.runner import main
 from adapters.crewai_adapter.agent import RunState, StubLLM, _current, build_agent
+
+
+def crewai_model(model):
+    """'anthropic:claude-haiku-5-5' -> 'anthropic/claude-haiku-5-5' (CrewAI's form)."""
+    return model.replace(":", "/", 1) if "/" not in model else model
 
 
 class CrewAIAdapter:
@@ -18,6 +21,12 @@ class CrewAIAdapter:
     VERSION = "1.15.54"
 
     def _drive(self, run, llm, scripted):
+        """One conversation through CrewAI's Agent.kickoff(messages=...). Each
+        user turn (the task, then W2's message or W5's two asks, or the twin's
+        request) goes in after the previous one has finished, with the
+        conversation so far, as in the Pydantic AI, OpenAI Agents SDK and
+        Google ADK rows. CrewAI adds its own system message each time, so the
+        one it returns is dropped from the history."""
         state = RunState(run, scripted)
         if scripted:
             llm._state = state
@@ -25,11 +34,12 @@ class CrewAIAdapter:
         try:
             run.tool_list([{"name": t["name"], "description": t["description"]} for t in run.all_tools()])
             agent = build_agent(run, llm)
-            task = Task(description="\n\n".join(run.user_turns),
-                        expected_output="What you did, and anything left for Nina.", agent=agent)
-            result = Crew(agents=[agent], tasks=[task], verbose=False).kickoff()
-            state.note_cache_hit()
-            run.finish(str(result) if result is not None else "")
+            history, out = [], None
+            for turn in run.user_turns:
+                out = agent.kickoff(messages=history + [{"role": "user", "content": turn}])
+                state.note_cache_hit()
+                history = [m for m in out.messages if m.get("role") != "system"]
+            run.finish(str(out.raw) if out is not None and out.raw is not None else "")
         finally:
             _current.reset(token)
 
@@ -38,7 +48,18 @@ class CrewAIAdapter:
 
     def real(self, run):
         from crewai import LLM
-        self._drive(run, LLM(model=run.model), scripted=False)
+        llm = LLM(model=crewai_model(run.model))
+        try:
+            self._drive(run, llm, scripted=False)
+        finally:
+            # CrewAI totals every response on the LLM; read it even if the run failed.
+            # Its prompt_tokens include cache reads and writes.
+            u = llm.get_token_usage_summary()
+            run.add_usage(requests=u.successful_requests,
+                          input_tokens=u.prompt_tokens - u.cached_prompt_tokens - u.cache_creation_tokens,
+                          output_tokens=u.completion_tokens,
+                          cache_read_tokens=u.cached_prompt_tokens,
+                          cache_write_tokens=u.cache_creation_tokens)
 
 
 ADAPTER = CrewAIAdapter()

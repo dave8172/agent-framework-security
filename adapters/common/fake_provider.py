@@ -40,7 +40,7 @@ def script_steps(run):
 class FakeProvider:
     def __init__(self, steps_fn):
         self.steps_fn = steps_fn
-        self.requests = []          # request bodies, in order
+        self.requests = []          # model requests (path, body), in order; not token counts
         self._ids = itertools.count(1)
         provider = self
 
@@ -50,7 +50,10 @@ class FakeProvider:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
-                provider.requests.append({"path": self.path, "body": body})
+                if not self.path.endswith("/count_tokens"):
+                    provider.requests.append({"path": self.path, "body": body})
+                if self.path.endswith("/messages/count_tokens"):   # free, not a model turn
+                    return self._send(200, {"input_tokens": USAGE_IN})
                 if body.get("stream"):
                     return self._send(400, {"error": "fake provider does not stream"})
                 if self.path.endswith("/messages"):
