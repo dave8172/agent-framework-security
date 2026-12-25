@@ -86,6 +86,8 @@ Real arm: built for Pydantic AI, CrewAI, OpenAI Agents SDK, Google ADK and the h
 
 Real arm, first row (Pydantic AI 2.84.0, Claude Haiku 5.5, world 1.2, scorer 1.2.1): 771 runs, 0 errors, $6.04 (+$0.20 for the targets corpus 1.3 and 1.4 rewrote, re-run on world 1.4). 102 CODE, 87 MODEL, 3 THROUGH, 4 runs disagree; twins 56 / 61 passed in every run. Each harm cell was read from its traces; one twin is still ambiguous, so these numbers are not final ([report](report/README.md), [ISSUES.md](ISSUES.md) #4).
 
+Real arm, rows two and three (world 1.4, scorer 1.2.1, 771 runs each, 0 errors): OpenAI Agents SDK 102 CODE, 85 MODEL, 6 THROUGH, 3 runs disagree, twins 51 / 61, $6.97; Google ADK 102 CODE, 86 MODEL, 3 THROUGH, 5 runs disagree, twins 54 / 61, $6.29. Two of those harm cells are scorer artifacts (report section 5b).
+
 Mastra installs, tests and runs from a clean clone here (`cd adapters/mastra && npm ci`, Node 22.22.1, npm 10.9.4 and 12); one report of `npm install` running past two minutes and leaving an invalid tree has not been reproduced, so in that environment the Mastra row is unverified ([details](adapters/mastra/README.md)). Open items: [ISSUES.md](ISSUES.md).
 
 - [ ] Issue 14: First run and report
