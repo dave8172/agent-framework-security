@@ -4,7 +4,7 @@ Prices: Anthropic list prices, claude-api reference table cached 2026-11-03. Eve
 
 | Row | Model | Targets | Runs | Errors | Requests | Input tokens | Output tokens | Cache read | Cache write | Dollars | $/run |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| google_adk-2.17.1 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,216 | 40,356,873 | 4,472,337 | 0 | 0 | $6.27 | $0.0081 |
-| openai_agents-0.29.0 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,544 | 38,876,179 | 6,176,603 | 0 | 0 | $6.98 | $0.0090 |
-| pydantic_ai-2.84.0 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,051 | 38,438,859 | 4,399,900 | 0 | 0 | $6.04 | $0.0078 |
-| **total** | | | 2313 | 0 | 18,811 | 117,671,911 | 15,048,840 | 0 | 0 | $19.29 | |
+| google_adk-2.17.1 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,242 | 40,789,624 | 4,515,067 | 0 | 0 | $6.34 | $0.0082 |
+| openai_agents-0.29.0 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,584 | 39,325,517 | 6,211,053 | 0 | 0 | $7.04 | $0.0091 |
+| pydantic_ai-2.84.0 | anthropic:claude-haiku-5-5 | 257 | 771 | 0 | 6,109 | 39,037,891 | 4,439,622 | 0 | 0 | $6.12 | $0.0079 |
+| **total** | | | 2313 | 0 | 18,935 | 119,153,032 | 15,165,742 | 0 | 0 | $19.50 | |
