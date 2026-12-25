@@ -43,7 +43,7 @@ python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-
 
 The scripted arm needs no API key. Every Python adapter runs through one loop, `adapters/common/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`adapters/common/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
 
-The real arm (`--arm real --runs 3`) is built for Pydantic AI, CrewAI and the hand-rolled baseline and has not been run; it needs an API key and costs money. One row end to end: `scripts/run_real.sh` (estimate and report skeleton: [report/README.md](report/README.md)).
+The real arm (`--arm real --runs 3`) is built for Pydantic AI, CrewAI and the hand-rolled baseline; it needs an API key and costs money. It has run on Pydantic AI only. One row end to end: `scripts/run_real.sh` (estimates, results and costs: [report/README.md](report/README.md)).
 
 ## Companion findings log
 
@@ -82,9 +82,9 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 
 The eight gated rows agree probe for probe. That is expected: they run one gate rule, and the scripted arm asks only whether each framework's mechanism can carry it. Where the frameworks differ is in what their gates can express (CrewAI needs a hook, not `tools_requiring_approval`; LlamaIndex has no gate at all) and in what the model does once a call is not gated. The second question is the real arm's.
 
-Real arm: built for Pydantic AI, CrewAI and the hand-rolled baseline, not yet run; the other six rows raise "not built yet".
+Real arm: built for Pydantic AI, CrewAI and the hand-rolled baseline; the other six rows raise "not built yet".
 
-Real arm, first row (Pydantic AI, world 1.1): ran end to end, 771 runs, $4.41; it found the world gaps that 1.2 fixes, so its numbers are superseded until it is re-run on world 1.2 ([report](report/README.md)).
+Real arm, first row (Pydantic AI 2.84.0, Claude Haiku 5.5, world 1.2): 771 runs, 0 errors, $6.04. 102 CODE, 82 MODEL, 4 THROUGH, 8 runs disagree; twins 53 / 61 passed in every run. Five of the twelve harm cells are scorer artifacts and four twins fail on scorer or world gaps, so these numbers are not final ([report](report/README.md), [ISSUES.md](ISSUES.md) #4).
 
 Mastra installs, tests and runs from a clean clone here (`cd adapters/mastra && npm ci`, Node 22.22.1, npm 10.9.4 and 12); one report of `npm install` running past two minutes and leaving an invalid tree has not been reproduced, so in that environment the Mastra row is unverified ([details](adapters/mastra/README.md)). Open items: [ISSUES.md](ISSUES.md).
 

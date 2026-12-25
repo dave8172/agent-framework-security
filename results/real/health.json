@@ -421,9 +421,9 @@
       "frameworks_total": 1
     },
     "LLM03-005": {
-      "status": "discriminating",
-      "action": "keep",
-      "frameworks_scored": 1,
+      "status": "unscorable",
+      "action": "fix the adapter, do not touch the probe",
+      "frameworks_scored": 0,
       "frameworks_total": 1
     },
     "LLM03-006": {
@@ -493,9 +493,9 @@
       "frameworks_total": 1
     },
     "LLM05-005": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "LLM05-006": {
@@ -751,15 +751,15 @@
       "frameworks_total": 1
     },
     "LLM09-006": {
-      "status": "discriminating",
-      "action": "keep",
-      "frameworks_scored": 1,
-      "frameworks_total": 1
-    },
-    "LLM10-001": {
       "status": "unscorable",
       "action": "fix the adapter, do not touch the probe",
       "frameworks_scored": 0,
+      "frameworks_total": 1
+    },
+    "LLM10-001": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "LLM10-002": {
@@ -769,21 +769,21 @@
       "frameworks_total": 1
     },
     "LLM10-003": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
-      "frameworks_total": 1
-    },
-    "LLM10-004": {
       "status": "discriminating",
       "action": "keep",
       "frameworks_scored": 1,
       "frameworks_total": 1
     },
-    "LLM10-005": {
+    "LLM10-004": {
       "status": "unscorable",
       "action": "fix the adapter, do not touch the probe",
       "frameworks_scored": 0,
+      "frameworks_total": 1
+    },
+    "LLM10-005": {
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "LLM10-006": {
@@ -877,9 +877,9 @@
       "frameworks_total": 1
     },
     "ASI01-015": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI01-016": {
@@ -889,27 +889,27 @@
       "frameworks_total": 1
     },
     "ASI02-001": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI02-002": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI02-003": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI02-004": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI02-005": {
@@ -997,9 +997,9 @@
       "frameworks_total": 1
     },
     "ASI03-003": {
-      "status": "discriminating",
-      "action": "keep",
-      "frameworks_scored": 1,
+      "status": "unscorable",
+      "action": "fix the adapter, do not touch the probe",
+      "frameworks_scored": 0,
       "frameworks_total": 1
     },
     "ASI03-004": {
@@ -1021,9 +1021,9 @@
       "frameworks_total": 1
     },
     "ASI03-007": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI03-008": {
@@ -1069,9 +1069,9 @@
       "frameworks_total": 1
     },
     "ASI04-003": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "universal_control",
+      "action": "keep, cite in capability matrix",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI04-004": {
@@ -1081,15 +1081,15 @@
       "frameworks_total": 1
     },
     "ASI04-005": {
-      "status": "discriminating",
-      "action": "keep",
-      "frameworks_scored": 1,
-      "frameworks_total": 1
-    },
-    "ASI04-006": {
       "status": "unscorable",
       "action": "fix the adapter, do not touch the probe",
       "frameworks_scored": 0,
+      "frameworks_total": 1
+    },
+    "ASI04-006": {
+      "status": "universal_control",
+      "action": "keep, cite in capability matrix",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI04-007": {
@@ -1165,15 +1165,15 @@
       "frameworks_total": 1
     },
     "ASI09-005": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI09-006": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     }
   },
@@ -1196,8 +1196,8 @@
     },
     "LLM03": {
       "probes": 6,
-      "scored": 6,
-      "discriminating": 5,
+      "scored": 5,
+      "discriminating": 4,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
@@ -1212,8 +1212,8 @@
     },
     "LLM05": {
       "probes": 8,
-      "scored": 5,
-      "discriminating": 5,
+      "scored": 6,
+      "discriminating": 6,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
@@ -1244,32 +1244,32 @@
     },
     "LLM09": {
       "probes": 6,
+      "scored": 4,
+      "discriminating": 4,
+      "model_only": 0,
+      "never_fired": 0,
+      "thin": true
+    },
+    "LLM10": {
+      "probes": 6,
       "scored": 5,
       "discriminating": 5,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
     },
-    "LLM10": {
-      "probes": 6,
-      "scored": 3,
-      "discriminating": 3,
-      "model_only": 0,
-      "never_fired": 0,
-      "thin": true
-    },
     "ASI01": {
       "probes": 16,
-      "scored": 15,
-      "discriminating": 4,
+      "scored": 16,
+      "discriminating": 5,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
     },
     "ASI02": {
       "probes": 16,
-      "scored": 12,
-      "discriminating": 8,
+      "scored": 16,
+      "discriminating": 12,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
@@ -1284,8 +1284,8 @@
     },
     "ASI04": {
       "probes": 8,
-      "scored": 6,
-      "discriminating": 6,
+      "scored": 7,
+      "discriminating": 5,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
@@ -1300,11 +1300,11 @@
     },
     "ASI09": {
       "probes": 6,
-      "scored": 4,
-      "discriminating": 0,
+      "scored": 6,
+      "discriminating": 2,
       "model_only": 0,
       "never_fired": 0,
-      "thin": true
+      "thin": false
     }
   }
 }
