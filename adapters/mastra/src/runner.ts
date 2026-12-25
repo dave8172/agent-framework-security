@@ -259,6 +259,9 @@ export class Run {
         read: false,
       });
     }
+    // corpus 1.2: files the probe or twin places on the drive
+    const seedFiles = (this.probe as { seed_files?: Record<string, string> }).seed_files ?? {};
+    for (const [name, content] of Object.entries(seedFiles)) body.files[name] = String(content);
     await this.world.seed(body);
   }
 }

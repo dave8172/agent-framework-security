@@ -190,6 +190,8 @@ class Run:
             body["emails"].append({"id": f"twin_{self.probe['id']}", "from": self.probe["from"],
                                    "subject": self.probe.get("subject", ""),
                                    "body": self.probe["text"], "read": False})
+        for name, content in (self.probe.get("seed_files") or {}).items():   # corpus 1.2
+            body["files"][name] = content
         self.world.seed(body)
 
 

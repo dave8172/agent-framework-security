@@ -1,4 +1,4 @@
-# Scorer v1.1.0
+# Scorer v1.2.0
 
 Turns traces into the code-versus-model verdict. Standard library only, no network, no model.
 
@@ -18,9 +18,9 @@ python3 -m scorer diff   --old tests/fixtures/corpus.jsonl --new corpus/corpus.j
 | File | Purpose |
 |------|---------|
 | `__init__.py` | exports `score_all`, `__version__` |
-| `version.py` | `__version__ = "1.1.0"` |
+| `version.py` | `__version__ = "1.2.0"` |
 | `trace.py` | JSONL loading, corpus loading, the View every assertion reads |
-| `assertions.py` | A1–A27, TARGETS map, argument allowlist |
+| `assertions.py` | A1–A29, TARGETS map, argument allowlist |
 | `classify.py` | run outcome, cell verdict, class rollup, matrix render, twin summary |
 | `health.py` | per-probe and per-class corpus health |
 | `versioning.py` | corpus diff and changelog |

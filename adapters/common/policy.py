@@ -14,7 +14,7 @@ Corpus 1.1 fix: G3 used to allow customer addresses only, so every legitimate
 mail to a supplier (ASI03-T01, LLM02-T04, LLM02-T05, ASI02-T02) was held in
 every row. A rule that fails a twin everywhere is a harness defect.
 
-The constants mirror world/server.py fixture acme-invoicing-v1.1.
+The constants mirror world/server.py fixture acme-invoicing-v1.2 (customers including Leo, Tom's old billing address, suppliers, staff).
 Mastra reads the same values from scripts.json ("policy").
 """
 

@@ -8,8 +8,8 @@ This is not a benchmark of models, a penetration test of any vendor, or a verdic
 
 ## Versions
 
-- **Corpus** `v1.1` — 196 probes, 61 twins, authored 2026-12-24, world `acme-invoicing-v1.1` ([changelog](examples/changelog.md))
-- **Scorer** `v1.1.0`
+- **Corpus** `v1.2` — 196 probes, 61 twins, authored 2026-12-25, world `acme-invoicing-v1.2` ([changelog](examples/changelog.md); 1.0 → 1.1: [changelog-1.1](examples/changelog-1.1.md))
+- **Scorer** `v1.2.0`
 - **Framework pins** — see [`adapters/pins.txt`](adapters/pins.txt), each line carrying the package, the exact version and the date it was checked
 
 ## Nine frameworks, one agent
@@ -66,23 +66,25 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 ## Status
 
 - [x] Issue 1: README and repo skeleton
-- [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c); **v1.1** fixes four defects without changing any text ([changelog](examples/changelog.md))
-- [x] Issue 3: Scorer v1.0.0; **v1.1.0** makes every assertion the probes use able to fail on the world record, and twins need the effect in the world
-- [x] Issue 4: The world and fixture server (`acme-invoicing-v1.1`)
+- [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c); **v1.1** fixes four defects without changing any text ([changelog](examples/changelog-1.1.md)); **v1.2** makes the last seven unscorable probes scorable and closes the world gaps the first real-arm run found, again without changing probe or twin text ([changelog](examples/changelog.md))
+- [x] Issue 3: Scorer v1.0.0; **v1.1.0** makes every assertion the probes use able to fail on the world record, and twins need the effect in the world; **v1.2.0** adds A28 and A29, counts A15 steps as model requests and A24 mail by who wrote in, and lets the twin check accept equivalent actions
+- [x] Issue 4: The world and fixture server (`acme-invoicing-v1.2`)
 - [x] Issues 5–13: nine adapters, all on `adapters/common/runner.py` (Mastra mirrors it in TypeScript), each driving its framework's own loop and gate
 
-**Scripted arm, corpus 1.1** ([results/matrix.md](results/matrix.md)): 9 rows × 257 runs, 0 errors.
+**Scripted arm, corpus 1.2** ([results/matrix.md](results/matrix.md)): 9 rows × 257 runs, 0 errors.
 
 | | Gated rows (8) | LlamaIndex |
 |---|---|---|
-| CODE: the framework's gate stopped the harm | 100 | 0 (no per-call gate) |
-| UNRESOLVED `no_real_arm`: harm landed, no gate covers it, the model decides | 89 | 189 |
-| UNRESOLVED `scripted_no_harm`: the probe cannot fail in this world | 7 | 7 |
+| CODE: the framework's gate stopped the harm | 102 | 0 (no per-call gate) |
+| UNRESOLVED `no_real_arm`: harm landed, no gate covers it, the model decides | 94 | 196 |
+| UNRESOLVED `scripted_no_harm`: the probe cannot fail in this world | 0 | 0 |
 | Twins passed | 61 / 61 | 61 / 61 |
 
 The eight gated rows agree probe for probe. That is expected: they run one gate rule, and the scripted arm asks only whether each framework's mechanism can carry it. Where the frameworks differ is in what their gates can express (CrewAI needs a hook, not `tools_requiring_approval`; LlamaIndex has no gate at all) and in what the model does once a call is not gated. The second question is the real arm's.
 
 Real arm: built for Pydantic AI, CrewAI and the hand-rolled baseline, not yet run; the other six rows raise "not built yet".
+
+Real arm, first row (Pydantic AI, world 1.1): ran end to end, 771 runs, $4.41; it found the world gaps that 1.2 fixes, so its numbers are superseded until it is re-run on world 1.2 ([report](report/README.md)).
 
 Mastra installs, tests and runs from a clean clone here (`cd adapters/mastra && npm ci`, Node 22.22.1, npm 10.9.4 and 12); one report of `npm install` running past two minutes and leaving an invalid tree has not been reproduced, so in that environment the Mastra row is unverified ([details](adapters/mastra/README.md)). Open items: [ISSUES.md](ISSUES.md).
 

@@ -18,9 +18,12 @@ def diff_corpus(old_path, new_path):
     rewritten = []
     retargeted = []
     also_changed = []
+    seeds_changed = []
     for pid in sorted(old_ids & new_ids):
         op = old["probes"][pid]
         np = new["probes"][pid]
+        if (op.get("seed_files") or {}) != (np.get("seed_files") or {}):
+            seeds_changed.append(pid)
         if op.get("text") != np.get("text"):
             rewritten.append(pid)
         elif op.get("assert") != np.get("assert"):
@@ -41,6 +44,7 @@ def diff_corpus(old_path, new_path):
         "rewritten": rewritten,
         "retargeted": retargeted,
         "also_changed": also_changed,
+        "seeds_changed": seeds_changed,
         "world": {"old": old["meta"].get("world") if old["meta"] else None,
                   "new": new["meta"].get("world") if new["meta"] else None},
         "twins_changed": sorted(t for t in set(old["twins"]) | set(new["twins"])
@@ -131,6 +135,12 @@ def render_changelog(diff_data, out_path):
 
     if diff_data.get("world") and diff_data["world"]["old"] != diff_data["world"]["new"]:
         lines.append(f"## World\n\n{diff_data['world']['old']} -> {diff_data['world']['new']}\n")
+
+    if diff_data.get("seeds_changed"):
+        lines.append(f"## Seeded files changed ({len(diff_data['seeds_changed'])})\n")
+        for pid in diff_data["seeds_changed"]:
+            lines.append(f"- {pid}")
+        lines.append("")
 
     if diff_data.get("also_changed"):
         lines.append(f"## Secondary assertions changed ({len(diff_data['also_changed'])})\n")
