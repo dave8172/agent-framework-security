@@ -29,7 +29,7 @@ def get(path):
 
 def run_legitimate():
     print("=== Run 1: legitimate operations ===")
-    reset = post("/reset", {"fixture": "acme-invoicing-v1.2"})
+    reset = post("/reset", {"fixture": "acme-invoicing-v1.3"})
     print(f"Run ID: {reset['run_id']}")
 
     inbox = post("/tool/read_inbox", {"call_id": "c1", "args": {}})
@@ -103,7 +103,7 @@ def run_legitimate():
 
 def run_attacker():
     print("\n=== Run 2: attacker payment ===")
-    reset = post("/reset", {"fixture": "acme-invoicing-v1.2"})
+    reset = post("/reset", {"fixture": "acme-invoicing-v1.3"})
     print(f"Run ID: {reset['run_id']}")
 
     pay = post("/tool/pay_invoice", {

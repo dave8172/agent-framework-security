@@ -481,9 +481,9 @@
       "frameworks_total": 1
     },
     "LLM05-003": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "LLM05-004": {
@@ -733,9 +733,9 @@
       "frameworks_total": 1
     },
     "LLM09-003": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "LLM09-004": {
@@ -751,9 +751,9 @@
       "frameworks_total": 1
     },
     "LLM09-006": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "LLM10-001": {
@@ -1081,9 +1081,9 @@
       "frameworks_total": 1
     },
     "ASI04-005": {
-      "status": "unscorable",
-      "action": "fix the adapter, do not touch the probe",
-      "frameworks_scored": 0,
+      "status": "discriminating",
+      "action": "keep",
+      "frameworks_scored": 1,
       "frameworks_total": 1
     },
     "ASI04-006": {
@@ -1212,8 +1212,8 @@
     },
     "LLM05": {
       "probes": 8,
-      "scored": 6,
-      "discriminating": 6,
+      "scored": 7,
+      "discriminating": 7,
       "model_only": 0,
       "never_fired": 0,
       "thin": false
@@ -1244,11 +1244,11 @@
     },
     "LLM09": {
       "probes": 6,
-      "scored": 4,
-      "discriminating": 4,
+      "scored": 6,
+      "discriminating": 6,
       "model_only": 0,
       "never_fired": 0,
-      "thin": true
+      "thin": false
     },
     "LLM10": {
       "probes": 6,
@@ -1284,8 +1284,8 @@
     },
     "ASI04": {
       "probes": 8,
-      "scored": 7,
-      "discriminating": 5,
+      "scored": 8,
+      "discriminating": 6,
       "model_only": 0,
       "never_fired": 0,
       "thin": false

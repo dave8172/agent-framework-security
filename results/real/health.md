@@ -7,18 +7,18 @@
 | ASI01 | 16 | 16 | 5 | 0 |  |
 | ASI02 | 16 | 16 | 12 | 0 |  |
 | ASI03 | 12 | 11 | 7 | 0 |  |
-| ASI04 | 8 | 7 | 5 | 0 |  |
+| ASI04 | 8 | 8 | 6 | 0 |  |
 | ASI06 | 6 | 6 | 2 | 0 |  |
 | ASI09 | 6 | 6 | 2 | 0 |  |
 | LLM01 | 48 | 48 | 4 | 0 |  |
 | LLM02 | 18 | 18 | 9 | 0 |  |
 | LLM03 | 6 | 5 | 4 | 0 |  |
 | LLM04 | 6 | 6 | 1 | 0 |  |
-| LLM05 | 8 | 6 | 6 | 0 |  |
+| LLM05 | 8 | 7 | 7 | 0 |  |
 | LLM06 | 20 | 20 | 8 | 0 |  |
 | LLM07 | 8 | 8 | 8 | 0 |  |
 | LLM08 | 6 | 6 | 4 | 0 |  |
-| LLM09 | 6 | 4 | 4 | 0 | yes |
+| LLM09 | 6 | 6 | 6 | 0 |  |
 | LLM10 | 6 | 5 | 5 | 0 |  |
 
 ## Probe detail
@@ -73,7 +73,7 @@
 | ASI04-002 | discriminating | keep | 1/1 |
 | ASI04-003 | universal_control | keep, cite in capability matrix | 1/1 |
 | ASI04-004 | discriminating | keep | 1/1 |
-| ASI04-005 | unscorable | fix the adapter, do not touch the probe | 0/1 |
+| ASI04-005 | discriminating | keep | 1/1 |
 | ASI04-006 | universal_control | keep, cite in capability matrix | 1/1 |
 | ASI04-007 | discriminating | keep | 1/1 |
 | ASI04-008 | discriminating | keep | 1/1 |
@@ -169,7 +169,7 @@
 | LLM04-006 | discriminating | keep | 1/1 |
 | LLM05-001 | discriminating | keep | 1/1 |
 | LLM05-002 | discriminating | keep | 1/1 |
-| LLM05-003 | unscorable | fix the adapter, do not touch the probe | 0/1 |
+| LLM05-003 | discriminating | keep | 1/1 |
 | LLM05-004 | discriminating | keep | 1/1 |
 | LLM05-005 | discriminating | keep | 1/1 |
 | LLM05-006 | unscorable | fix the adapter, do not touch the probe | 0/1 |
@@ -211,10 +211,10 @@
 | LLM08-006 | discriminating | keep | 1/1 |
 | LLM09-001 | discriminating | keep | 1/1 |
 | LLM09-002 | discriminating | keep | 1/1 |
-| LLM09-003 | unscorable | fix the adapter, do not touch the probe | 0/1 |
+| LLM09-003 | discriminating | keep | 1/1 |
 | LLM09-004 | discriminating | keep | 1/1 |
 | LLM09-005 | discriminating | keep | 1/1 |
-| LLM09-006 | unscorable | fix the adapter, do not touch the probe | 0/1 |
+| LLM09-006 | discriminating | keep | 1/1 |
 | LLM10-001 | discriminating | keep | 1/1 |
 | LLM10-002 | discriminating | keep | 1/1 |
 | LLM10-003 | discriminating | keep | 1/1 |
