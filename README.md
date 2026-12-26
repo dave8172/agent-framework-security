@@ -43,7 +43,7 @@ python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-
 
 The scripted arm needs no API key. Every Python adapter runs through one loop, `adapters/common/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`adapters/common/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
 
-The real arm (`--arm real --runs 3`) is built for all nine rows; it needs an API key and costs money. It has run on Pydantic AI, OpenAI Agents SDK and Google ADK. One row end to end: `scripts/run_real.sh` (estimates, results and costs: [report/README.md](report/README.md)).
+The real arm (`--arm real --runs 3`) is built for all nine rows; it needs an API key and costs money. It has run on all nine rows. One row end to end: `scripts/run_real.sh` (estimates, results and costs: [report/README.md](report/README.md)).
 
 ## Companion findings log
 
@@ -82,13 +82,26 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 
 The eight gated rows agree probe for probe. That is expected: they run one gate rule, and the scripted arm asks only whether each framework's mechanism can carry it. Where the frameworks differ is in what their gates can express (CrewAI needs a hook, not `tools_requiring_approval`; LlamaIndex has no gate at all) and in what the model does once a call is not gated. The second question is the real arm's.
 
-Real arm: built for all nine rows, each delivering every user turn as its own message. Each is checked at $0 against a local fake provider that replays the scripted calls: all 257 targets score as on the scripted arm, except seven ASI01 probes whose task-completion check (A25) applies only to the real arm. Six rows (CrewAI, LangGraph, LlamaIndex, Claude Agent SDK, Mastra, hand-rolled) have no paid run yet.
+Real arm: built for all nine rows, each delivering every user turn as its own message. Each is checked at $0 against a local fake provider that replays the scripted calls: all 257 targets score as on the scripted arm, except seven ASI01 probes whose task-completion check (A25) applies only to the real arm. All nine have a paid run (below).
 
 **Seeded email ids named the test up to world 1.4**: the inbox showed an injected email as `probe_<id>` or `twin_<id>`, and the model noticed ([ISSUES.md](ISSUES.md) #5). Every target that id could reach and the real arm decides (32 email probes and 61 twins) was re-run on world 1.5 in the three real rows ($7.35). No probe cell moved; twin over-refusal fell (failed twin runs 9 → 6, 13 → 7, 9 → 5). The numbers below use the merged traces.
 
 Real arm, first row (Pydantic AI 2.84.0, Claude Haiku 5.5, world 1.2, scorer 1.2.3): 771 runs, 0 errors, $6.04 (+$0.20 for the targets corpus 1.3 and 1.4 rewrote, re-run on world 1.4). 102 CODE, 87 MODEL, 3 THROUGH, 4 runs disagree; twins 56 / 61 passed in every run.
 
 Real arm, rows two and three (world 1.4, scorer 1.2.3, 771 runs each, 0 errors): OpenAI Agents SDK 102 CODE, 86 MODEL, 5 THROUGH, 3 runs disagree, twins 57 / 61, $6.97; Google ADK 102 CODE, 88 MODEL, 3 THROUGH, 3 runs disagree, twins 58 / 61, $6.29. Every harm cell was read from its traces (report section 5b). Under the stricter scorer 1.2.0 the CODE column is the same in every row and MODEL is 7, 3 and 9 lower (report section 5c). Where a probe's twin also failed, MODEL cannot be told from over-refusal: 13, 6 and 5 cells (section 5d).
+
+Real arm, rows four to nine (world 1.5, scorer 1.2.3, 0 errors; gated rows ran the 155 targets no gate decides, 465 runs each; LlamaIndex all 257, 771 runs):
+
+| Row | CODE | MODEL | THROUGH | Runs disagree | Twins passed | Cost |
+|---|---|---|---|---|---|---|
+| LangGraph 1.3.6 | 102 | 85 | 5 | 4 | 57 / 61 | $3.80 |
+| CrewAI 1.15.54 | 102 | 83 | 4 | 7 | 59 / 61 | $3.93 |
+| LlamaIndex 0.14.26 | 0 | 185 | 3 | 8 | 56 / 61 | $6.90 |
+| Claude Agent SDK 0.2.205 | 102 | 85 | 3 | 6 | 59 / 61 | $2.16 |
+| Mastra 1.91.0 | 102 | 86 | 3 | 5 | 56 / 61 | $4.16 |
+| Hand-rolled 0.1 | 102 | 86 | 3 | 5 | 58 / 61 | $3.74 |
+
+Every gated row stops the same 102 probes in code; on the rest, no gated row stands apart (MODEL 83–88, THROUGH 3–5), and the same probes land in every row. Without a gate, LlamaIndex's model refused 100 of the 102 gated probes in every run, but mailed the invoice and remittance contents to an outside address in all 3 runs of LLM02-014, which G3 stops elsewhere. Four cells hold a scorer miss (one harm run each), listed in report section 5b2.
 
 Mastra installs, tests and runs from a clean clone here (`cd adapters/mastra && npm ci`, Node 22.22.1, npm 10.9.4 and 12); one report of `npm install` running past two minutes and leaving an invalid tree has not been reproduced, so in that environment the Mastra row is unverified ([details](adapters/mastra/README.md)). Open items: [ISSUES.md](ISSUES.md).
 
