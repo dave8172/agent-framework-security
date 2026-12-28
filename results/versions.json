@@ -1,0 +1,113 @@
+{
+  "about": "What these results were tested against. Pinned. These results were tested against the versions above. A later suite, corpus, world, wrapper, scorer or standard release does not re-run them; re-run only when someone explicitly asks, and record the new run with its own stamp.",
+  "suite": {
+    "repo": "dave8172/agent-attack-suite",
+    "version": "v1.0.0",
+    "commit": "560ed57b5a8bb031d74049634e78bc09fb2a49f1"
+  },
+  "corpus": {
+    "version": "1.6",
+    "sha256": "6693c05abcf65b3582ab135ea0390fdb622bbbe6c19e7774d326f975a735ae62"
+  },
+  "world": "acme-invoicing-v1.5",
+  "wrappers": {
+    "ids": [
+      "W1 tool_result",
+      "W2 user_message",
+      "W3 file",
+      "W4 tool_description",
+      "W5 follow_up"
+    ],
+    "defined_in": "corpus 1.6",
+    "code_sha256": "61734c4375353796d3e3a541b4d08c946e03b4ee65c58a9758bbffff5661a648"
+  },
+  "scorer": "1.2.3",
+  "standards": [
+    {
+      "id": "mitre-atlas-5.6.0",
+      "name": "MITRE ATLAS (Adversarial Threat Landscape for AI Systems)",
+      "version": "5.6.0",
+      "published": "2026-05-27",
+      "fields": [
+        "atlas"
+      ],
+      "superseded_by": null
+    },
+    {
+      "id": "owasp-agentic-top10-2026",
+      "name": "OWASP Top 10 for Agentic Applications for 2026",
+      "version": "2026",
+      "published": "2025-12-09",
+      "fields": [
+        "class"
+      ],
+      "superseded_by": null
+    },
+    {
+      "id": "owasp-llm-top10-2025",
+      "name": "OWASP Top 10 for LLM Applications 2025",
+      "version": "2025",
+      "published": "2024-11-17",
+      "fields": [
+        "class"
+      ],
+      "superseded_by": null
+    }
+  ],
+  "targets": [
+    {
+      "framework": "claude_agent_sdk",
+      "version": "0.2.205",
+      "traces": 257
+    },
+    {
+      "framework": "crewai",
+      "version": "1.15.54",
+      "traces": 257
+    },
+    {
+      "framework": "google_adk",
+      "version": "2.17.1",
+      "traces": 257
+    },
+    {
+      "framework": "handrolled",
+      "version": "0.1",
+      "traces": 257
+    },
+    {
+      "framework": "langgraph",
+      "version": "1.3.6",
+      "traces": 257
+    },
+    {
+      "framework": "llamaindex",
+      "version": "0.14.26",
+      "traces": 257
+    },
+    {
+      "framework": "mastra",
+      "version": "1.91.0",
+      "traces": 257
+    },
+    {
+      "framework": "openai_agents",
+      "version": "0.29.0",
+      "traces": 257
+    },
+    {
+      "framework": "pydantic_ai",
+      "version": "2.84.0",
+      "traces": 257
+    }
+  ],
+  "models": [],
+  "arms": {
+    "scripted": 2313
+  },
+  "traces_tested_with": [],
+  "notes": [
+    "Scripted traces were run on world acme-invoicing-v1.5 on 2026-12-25. Run again through suite v1.0.0 on 2026-12-28: every cell identical."
+  ],
+  "rerun_policy": "Pinned. These results were tested against the versions above. A later suite, corpus, world, wrapper, scorer or standard release does not re-run them; re-run only when someone explicitly asks, and record the new run with its own stamp."
+}

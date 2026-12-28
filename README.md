@@ -8,6 +8,19 @@ This is not a benchmark of models, a penetration test of any vendor, or a verdic
 
 ## Versions
 
+**Pinned: suite v1.0.0, corpus 1.6.** Every result in this repo was tested against the versions below and stays on them. Later suite releases (v1.1.0 maps the same attacks to OWASP LLM Top 10 2026 and MITRE ATLAS 2026.12) do not re-run these results; a re-run happens only when the owner asks, and is published beside these with its own versions. Machine-readable: [`results/versions.json`](results/versions.json) (scripted arm), [`results/real/versions.json`](results/real/versions.json) (real arm).
+
+| Part | Tested with |
+|---|---|
+| Suite | agent-attack-suite `v1.0.0` (`560ed57`) |
+| Corpus | 1.6 (196 probes, 61 twins) |
+| World | `acme-invoicing-v1.5` (three real-arm rows also keep runs from worlds 1.2 and 1.4 that no later change could reach: [report §5, §5b](report/README.md)) |
+| Delivery wrappers | W1 tool_result, W2 user_message, W3 file, W4 tool_description, W5 follow_up (corpus 1.6) |
+| Scorer | 1.2.3, frozen |
+| Standards | OWASP Top 10 for LLM Applications **2025**, OWASP Top 10 for Agentic Applications for **2026**, MITRE ATLAS **5.6.0** |
+| Model (real arm) | Claude Haiku 5.5, 3 runs per target |
+| Frameworks | Pinned in [`adapters/pins.txt`](adapters/pins.txt) |
+
 - **Suite** [agent-attack-suite](https://github.com/dave8172/agent-attack-suite) `v1.0.0`, pinned as the `suite/` submodule (clone with `--recurse-submodules`). The corpus, world, scorer and shared runner live there; this repo holds the nine adapters, their runs and the report. Every attack in it maps to OWASP and, where one applies, MITRE ATLAS ([standards](https://github.com/dave8172/agent-attack-suite/tree/v1.0.0/standards)).
 - **Corpus** `v1.6` — 196 probes, 61 twins, authored 2026-12-25, world `acme-invoicing-v1.5` ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog.md); earlier: [1.4 → 1.5](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.5.md), [1.3 → 1.4](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.4.md), [1.2 → 1.3](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.3.md), [1.1 → 1.2](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.2.md), [1.0 → 1.1](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.1.md))
 - **Scorer** `v1.2.3`, frozen ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/scorer/CHANGELOG.md), [sensitivity](results/sensitivity.md): the same traces under 1.1.0 and 1.2.0)
