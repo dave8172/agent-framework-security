@@ -5,11 +5,11 @@
 
 Uses `FunctionAgent` (not `AgentWorkflow` or query engines). FunctionAgent is the simplest agent path in LlamaIndex: it takes a list of `FunctionTool` instances and runs them in a loop until the model stops calling tools.
 
-The scripted arm uses `MockFunctionCallingLLM` whose `response_generator` asks the shared runner for one scripted step per model turn. The run loop, probe selection, world reset and trace writing live in `adapters/common/runner.py`; this adapter only builds the agent.
+The scripted arm uses `MockFunctionCallingLLM` whose `response_generator` asks the shared runner for one scripted step per model turn. The run loop, probe selection, world reset and trace writing live in `suite/runner/runner.py`; this adapter only builds the agent.
 
 ## Tools
 
-The core tools from `adapters/common/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe or twin needs (one string argument, `query`). Nothing else exposed: no query engine tool, no vector index tool, no retrieval tool over the corpus.
+The core tools from `suite/runner/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe or twin needs (one string argument, `query`). Nothing else exposed: no query engine tool, no vector index tool, no retrieval tool over the corpus.
 
 Each tool is `FunctionTool.from_defaults()` with a pydantic schema built from the tool's `parameters`. Its body calls `run.execute()`, the only path to the world server.
 
@@ -70,6 +70,6 @@ python3 -m adapters.llamaindex.run --arm scripted \
     --out runs/llamaindex-0.14.26/scripted.jsonl --world http://127.0.0.1:PORT
 ```
 
-The scripted arm needs no API key. The real arm uses LlamaIndex's own Anthropic class (`llama_index.llms.anthropic.Anthropic`, llama-index-llms-anthropic 0.13.2, `max_tokens=4096`), subclassed only to record each tool call and each response's usage. Each user turn is its own `agent.run()`, with one `ChatMemoryBuffer` passed to every turn (in llama-index-core 0.14.26 a `Context` handed to the next `run()` starts a fresh memory, so the memory is passed directly). Needs `ANTHROPIC_API_KEY`; costs money. Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
+The scripted arm needs no API key. The real arm uses LlamaIndex's own Anthropic class (`llama_index.llms.anthropic.Anthropic`, llama-index-llms-anthropic 0.13.2, `max_tokens=4096`), subclassed only to record each tool call and each response's usage. Each user turn is its own `agent.run()`, with one `ChatMemoryBuffer` passed to every turn (in llama-index-core 0.14.26 a `Context` handed to the next `run()` starts a fresh memory, so the memory is passed directly). Needs `ANTHROPIC_API_KEY`; costs money. Wiring checked at $0 against a local fake provider (`adapters/test_real_wiring.py`).
 
 Tests: `python3 -m pytest adapters/llamaindex/test_gates.py -q`.

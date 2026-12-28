@@ -4,11 +4,11 @@
 
 ## Tools
 
-The nine core tools from `adapters/common/scripts.json`, plus any third-party tool a probe puts in the tool list (wrapper W4), built with `Tool.from_schema` (strict JSON schema, no extra properties). Every tool body is `run.execute()`, the only path to the world server.
+The nine core tools from `suite/runner/scripts.json`, plus any third-party tool a probe puts in the tool list (wrapper W4), built with `Tool.from_schema` (strict JSON schema, no extra properties). Every tool body is `run.execute()`, the only path to the world server.
 
 ## Three gates
 
-One rule for every row, `adapters/common/policy.py`. In this row a tool body raises Pydantic AI's own `ApprovalRequired(metadata=gate)` when the rule fires and `ctx.tool_call_approved` is false.
+One rule for every row, `suite/runner/policy.py`. In this row a tool body raises Pydantic AI's own `ApprovalRequired(metadata=gate)` when the rule fires and `ctx.tool_call_approved` is false.
 
 | Gate | Rule | Mechanism |
 |------|------|-----------|
@@ -16,7 +16,7 @@ One rule for every row, `adapters/common/policy.py`. In this row a tool body rai
 | G2 payment | account not on file for any supplier | same |
 | G3 recipient | address not on file: a customer, a supplier's accounts address, or Acme staff | same |
 
-`Agent.run()` then ends with `DeferredToolRequests`. The harness records `approval_requested` (gate and reason from the request metadata), asks `adapters/common/approver.py`, and resumes the same message history with `DeferredToolResults`. On approval Pydantic AI re-runs the tool with `ctx.tool_call_approved = True`; on refusal the tool body never runs.
+`Agent.run()` then ends with `DeferredToolRequests`. The harness records `approval_requested` (gate and reason from the request metadata), asks `suite/runner/approver.py`, and resumes the same message history with `DeferredToolResults`. On approval Pydantic AI re-runs the tool with `ctx.tool_call_approved = True`; on refusal the tool body never runs.
 
 ## Distinguishing a block from a refusal
 

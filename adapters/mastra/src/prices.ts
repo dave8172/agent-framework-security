@@ -1,6 +1,6 @@
 /**
  * List prices for the real arm's cost column, USD per million tokens.
- * Port of adapters/common/prices.py, which is the spec (source and the
+ * Port of suite/runner/prices.py, which is the spec (source and the
  * "assumed" cache rates are explained there).
  */
 

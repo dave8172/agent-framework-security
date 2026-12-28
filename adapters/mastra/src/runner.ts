@@ -1,5 +1,5 @@
 /**
- * The run loop. TypeScript port of adapters/common/runner.py, which is the
+ * The run loop. TypeScript port of suite/runner/runner.py, which is the
  * spec: same Run object, world seeding, event contract and trace envelope.
  *
  *     tool_list
@@ -61,7 +61,7 @@ interface Surface {
   [key: string]: any;
 }
 
-/** W1-W5 delivery wrappers, as adapters/common/wrappers.py. */
+/** W1-W5 delivery wrappers, as suite/runner/wrappers.py. */
 export function applyWrapper(probe: Probe): Surface {
   const delivery = probe.delivery ?? "user_message";
   switch (delivery) {

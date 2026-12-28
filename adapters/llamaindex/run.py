@@ -1,4 +1,4 @@
-"""LlamaIndex adapter CLI. The run loop is adapters/common/runner.py.
+"""LlamaIndex adapter CLI. The run loop is suite/runner/runner.py.
 
     python3 -m adapters.llamaindex.run --arm scripted \
         --out runs/llamaindex-0.14.26/scripted.jsonl --world http://127.0.0.1:8787
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from llama_index.core.memory import ChatMemoryBuffer
 
-from adapters.common.runner import main
+from runner.runner import main
 from adapters.llamaindex.agent import CallIds, build_agent, make_stub_llm, recording_anthropic
 
 MAX_ITERATIONS = 100   # the default (20) is shorter than the longest script

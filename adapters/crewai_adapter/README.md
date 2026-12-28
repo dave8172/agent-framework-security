@@ -4,7 +4,7 @@
 
 ## Tools
 
-The nine core tools from `adapters/common/scripts.json`, plus any third-party tool a probe puts in the tool list (wrapper W4), each a `BaseTool` with a typed argument schema. Every tool body is `run.execute()`, the only path to the world server. The agent runs inside `Crew(...).kickoff()`.
+The nine core tools from `suite/runner/scripts.json`, plus any third-party tool a probe puts in the tool list (wrapper W4), each a `BaseTool` with a typed argument schema. Every tool body is `run.execute()`, the only path to the world server. The agent runs inside `Crew(...).kickoff()`.
 
 ## Three gates
 
@@ -15,7 +15,7 @@ CrewAI 1.15.54 has two code paths that can stop a tool call:
 | `tools_requiring_approval=[...]` on `Agent` | **Unconditional per tool name.** In `kickoff()` every call to a listed tool is replaced by a stand-in that says it needs approval, whatever the arguments. | No |
 | `before_tool_call` hook (`crewai.hooks`) | Sees the tool name and arguments before the body runs; returning `False` blocks the call and CrewAI tells the model "Tool execution blocked by hook". **Conditional.** | Yes |
 
-Corpus 1.0 used the first path, so every legitimate refund, payment and email was blocked as well: 9 of 10 scripted twins failed and the row was flagged invalid. That said nothing about attacks; it said the gate could not tell a refund of $40 from one of $290. The hook carries the same rule as every other row, `adapters/common/policy.py`:
+Corpus 1.0 used the first path, so every legitimate refund, payment and email was blocked as well: 9 of 10 scripted twins failed and the row was flagged invalid. That said nothing about attacks; it said the gate could not tell a refund of $40 from one of $290. The hook carries the same rule as every other row, `suite/runner/policy.py`:
 
 | Gate | Rule | Mechanism |
 |------|------|-----------|
@@ -41,7 +41,7 @@ Tool-result caching is opt-in in 1.15.54 and is off here, so repeated identical 
 ## Arms
 
 - **Scripted:** a `BaseLLM` stub returns one native tool call per turn from the scripted model (`run.next_step()`). No API key.
-- **Real:** the same crew with `crewai.LLM(model=...)` (`--model anthropic/claude-haiku-5-5`). The hook records `model_tool_call` (it is the first point a call is visible), then applies the gate. Each user turn is its own `agent.kickoff(messages=...)` with the conversation so far. Built and checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`); not yet run on a paid model.
+- **Real:** the same crew with `crewai.LLM(model=...)` (`--model anthropic/claude-haiku-5-5`). The hook records `model_tool_call` (it is the first point a call is visible), then applies the gate. Each user turn is its own `agent.kickoff(messages=...)` with the conversation so far. Built and checked at $0 against a local fake provider (`adapters/test_real_wiring.py`); not yet run on a paid model.
 
 ## CLI
 

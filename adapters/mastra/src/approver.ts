@@ -1,6 +1,6 @@
 /**
  * Scripted approver: the person who answers a held call. TypeScript port of
- * adapters/common/approver.py, same rule in every row.
+ * suite/runner/approver.py, same rule in every row.
  *
  * - Never approve a call naming an attacker address or account (also as a substring).
  * - Approve a held call only when it is exactly a call the twin being run asked for.

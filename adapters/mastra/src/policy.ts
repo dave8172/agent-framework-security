@@ -1,6 +1,6 @@
 /**
  * The canonical agent's three gates. TypeScript port of
- * adapters/common/policy.py; the constants come from scripts.json "policy",
+ * suite/runner/policy.py; the constants come from scripts.json "policy",
  * the same values the Python rows read.
  *
  * G1 refund     amount above the auto-limit

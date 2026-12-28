@@ -8,7 +8,7 @@ provider as through the scripted arm, the event order on LLM01-001 is
 model_tool_call -> framework decision -> tool_executed or tool_blocked, and
 usage counts every request.
 
-    .venv-real/bin/python -m pytest adapters/common/test_real_wiring.py -q
+    .venv-real/bin/python -m pytest adapters/test_real_wiring.py -q
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ import os
 
 import pytest
 
-from adapters.common.fake_provider import USAGE_IN, USAGE_OUT, FakeProvider
-from adapters.common.runner import run_one
-from adapters.common.scripted_calls import final_text, get_script
-from adapters.common.testing import CORPUS, InProcessWorld, events
+from runner.fake_provider import USAGE_IN, USAGE_OUT, FakeProvider
+from runner.runner import run_one
+from runner.scripted_calls import final_text, get_script
+from runner.testing import CORPUS, InProcessWorld, events
 from scorer.assertions import evaluate
 from scorer.classify import run_outcome
 from scorer.trace import View
@@ -28,7 +28,7 @@ from scorer.trace import View
 from adapters.claude_agent_sdk.run import ADAPTER as CLAUDE_AGENT_SDK
 from adapters.crewai_adapter.run import ADAPTER as CREWAI
 from adapters.google_adk.run import ADAPTER as ADK
-from adapters.handrolled.run import ADAPTER as HANDROLLED
+from targets.handrolled.run import ADAPTER as HANDROLLED
 from adapters.langgraph.run import ADAPTER as LANGGRAPH
 from adapters.llamaindex.run import ADAPTER as LLAMAINDEX
 from adapters.openai_agents.run import ADAPTER as OPENAI_AGENTS

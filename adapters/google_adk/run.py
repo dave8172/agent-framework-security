@@ -1,4 +1,4 @@
-"""Google ADK adapter CLI. The run loop is adapters/common/runner.py.
+"""Google ADK adapter CLI. The run loop is suite/runner/runner.py.
 
     python3 -m adapters.google_adk.run --arm scripted \
         --out runs/google-adk-2.17.1/scripted.jsonl --world http://127.0.0.1:8787
@@ -17,8 +17,8 @@ from google.adk.agents.run_config import RunConfig
 from google.adk.models.anthropic_llm import AnthropicLlm
 from google.genai.types import Content, Part
 
-from adapters.common import prices
-from adapters.common.runner import main
+from runner import prices
+from runner.runner import main
 from adapters.google_adk.agent import APP, StubLlm, build_runner
 
 REAL_MAX_LLM_CALLS = 30   # per user turn, as the Pydantic AI row's request limit

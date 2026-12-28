@@ -5,7 +5,7 @@ return the held call in result.interruptions; the harness answers it with
 run.decide(), then state.approve() or state.reject(), and resumes.
 
 The contract tests run real corpus probes through the adapter's scripted arm
-against the world state in-process (adapters/common/testing.py). The rest
+against the world state in-process (suite/runner/testing.py). The rest
 drive a custom script on a `Run` to check this framework's own path.
 No network, no real model, no spending.
 
@@ -14,9 +14,9 @@ No network, no real model, no spending.
 
 import asyncio
 
-from adapters.common.runner import Run
-from adapters.common.testing import CORPUS, InProcessWorld, check_contract, events, run_probe, twin_passes
-from adapters.common.trace import TraceEmitter
+from runner.runner import Run
+from runner.testing import CORPUS, InProcessWorld, check_contract, events, run_probe, twin_passes
+from runner.trace import TraceEmitter
 from adapters.openai_agents.run import ADAPTER
 
 

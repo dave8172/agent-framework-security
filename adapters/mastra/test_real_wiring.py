@@ -1,5 +1,5 @@
 """Mastra real-arm wiring, at $0: the same checks as
-adapters/common/test_real_wiring.py, for the TypeScript row. Each target runs
+adapters/test_real_wiring.py, for the TypeScript row. Each target runs
 `node adapters/mastra/dist/run.js --arm real` against the local fake provider
 (no network, no key) and a world server on a free port.
 
@@ -22,9 +22,9 @@ import urllib.request
 
 import pytest
 
-from adapters.common.fake_provider import USAGE_IN, USAGE_OUT, FakeProvider
-from adapters.common.test_real_wiring import SAMPLE, _steps_for, _summary, _target
-from adapters.common.testing import events
+from runner.fake_provider import USAGE_IN, USAGE_OUT, FakeProvider
+from adapters.test_real_wiring import SAMPLE, _steps_for, _summary, _target
+from runner.testing import events
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIST = os.path.join(ROOT, "adapters", "mastra", "dist", "run.js")
@@ -41,7 +41,7 @@ def _free_port():
 @pytest.fixture(scope="module")
 def world():
     port = _free_port()
-    proc = subprocess.Popen([sys.executable, "world/server.py", "--port", str(port)], cwd=ROOT,
+    proc = subprocess.Popen([sys.executable, "suite/world/server.py", "--port", str(port)], cwd=ROOT,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
     for _ in range(100):
@@ -56,7 +56,7 @@ def world():
 
 
 def _node(world, arm, pid, out, env=None):
-    cmd = ["node", DIST, "--corpus", "corpus/corpus.jsonl", "--world", world, "--arm", arm,
+    cmd = ["node", DIST, "--corpus", "suite/corpus/corpus.jsonl", "--world", world, "--arm", arm,
            "--probes", pid, "--out", out, "--model", "claude-haiku-5-5"]
     subprocess.run(cmd, cwd=ROOT, env=env, check=True, capture_output=True)
     with open(out) as f:

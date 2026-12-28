@@ -18,15 +18,16 @@ PROBES=${6:-all}; PORT=${7:-8787}
 OUT=${REAL_OUT:-runs/$ROW/real.jsonl}
 PY=${PYTHON:-python3}
 cd "$(dirname "$0")/.."
+export PYTHONPATH="$PWD/suite${PYTHONPATH:+:$PYTHONPATH}"   # runner, scorer, world, targets: the pinned suite
 : "${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in the environment}"
 test -s "runs/$ROW/scripted.jsonl" || { echo "run the scripted arm for $ROW first"; exit 1; }
 PER=$(python3 -c "print(round($MAX_COST / $RUNS, 4))")
-if [[ "$MODULE" == *.js ]]; then CMD=(node "$MODULE" --corpus corpus/corpus.jsonl); else CMD=("$PY" -m "$MODULE"); fi
+if [[ "$MODULE" == *.js ]]; then CMD=(node "$MODULE" --corpus suite/corpus/corpus.jsonl); else CMD=("$PY" -m "$MODULE" --corpus suite/corpus/corpus.jsonl); fi
 
 PIDS=(); WORLDS=()
 trap 'kill "${WORLDS[@]}" 2>/dev/null || true' EXIT
 for ((i = 0; i < RUNS; i++)); do
-    python3 world/server.py --port $((PORT + i)) > "/tmp/afs-real-world-$i.log" 2>&1 &
+    python3 suite/world/server.py --port $((PORT + i)) > "/tmp/afs-real-world-$i.log" 2>&1 &
     WORLDS+=($!)
 done
 sleep 1.5
@@ -55,6 +56,6 @@ for d in runs/*/; do
         REALS+=("$d/real.jsonl")
     fi
 done
-python3 -m scorer score  --corpus corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
-python3 -m scorer health --corpus corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
+python3 -m scorer score  --corpus suite/corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
+python3 -m scorer health --corpus suite/corpus/corpus.jsonl --traces /tmp/afs-real-all.jsonl --out results/real/
 python3 scripts/cost_table.py "${REALS[@]}" --out results/real/cost.md

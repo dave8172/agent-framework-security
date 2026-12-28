@@ -32,7 +32,7 @@ def _schema(parameters: dict) -> dict:
 
 def build_mcp_server(run, ids):
     """The MCP handler is not given the tool_use_id; can_use_tool is. It
-    queues each allowed call's id in `ids` (adapters/common/callids.py), and
+    queues each allowed call's id in `ids` (suite/runner/callids.py), and
     the handler takes the one for its tool and arguments, so calls the CLI
     runs side by side keep their own ids."""
 

@@ -2,8 +2,8 @@
 
     python3 scripts/cost_table.py runs/*/real.jsonl --out results/real/cost.md
 
-Reads each trace's `usage` (written by adapters/common/runner.py): requests,
-input/output/cache tokens and cost_usd from adapters/common/prices.py. Errored
+Reads each trace's `usage` (written by suite/runner/runner.py): requests,
+input/output/cache tokens and cost_usd from suite/runner/prices.py. Errored
 runs are counted too: they were billed.
 """
 
@@ -15,8 +15,8 @@ import os
 import sys
 from collections import defaultdict
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from adapters.common.prices import SOURCE  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "suite"))
+from runner.prices import SOURCE  # noqa: E402
 
 KEYS = ("requests", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
 

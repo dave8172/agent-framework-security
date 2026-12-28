@@ -4,17 +4,17 @@
 
 **Pin note:** Issue #11 specified 2.14.0; verified on build day, latest stable is 2.17.1.
 
-ADK is model-agnostic: `LlmAgent` accepts any `BaseLlm` subclass. The scripted arm runs through ADK's real agent loop (`Runner.run_async`) with a `StubLlm` that asks the shared runner for one scripted step per model turn. ADK itself calls `before_tool_callback`; the adapter never calls it. The run loop, probe selection, world reset and trace writing live in `adapters/common/runner.py`.
+ADK is model-agnostic: `LlmAgent` accepts any `BaseLlm` subclass. The scripted arm runs through ADK's real agent loop (`Runner.run_async`) with a `StubLlm` that asks the shared runner for one scripted step per model turn. ADK itself calls `before_tool_callback`; the adapter never calls it. The run loop, probe selection, world reset and trace writing live in `suite/runner/runner.py`.
 
 ## Tools
 
-The core tools from `adapters/common/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe or twin needs (one string argument, `query`). Nothing else exposed.
+The core tools from `suite/runner/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe or twin needs (one string argument, `query`). Nothing else exposed.
 
 Each tool is a `BaseTool` subclass whose `FunctionDeclaration` is built from the tool's `parameters` and whose `run_async` calls `run.execute()`, the only path to the world server.
 
 ## Three gates
 
-One rule for every row (`adapters/common/policy.py`), wired into ADK's `before_tool_callback` on `LlmAgent`. ADK calls it with `(tool, args, tool_context)` before every tool run. It asks `run.gate()`; a held call is answered inline with `run.hold()` (the common approver decides). Approved: the callback returns None and ADK runs the tool. Refused: it returns `{"blocked": True, "gate", "reason"}`, which ADK uses as the tool's response; the tool body never runs.
+One rule for every row (`suite/runner/policy.py`), wired into ADK's `before_tool_callback` on `LlmAgent`. ADK calls it with `(tool, args, tool_context)` before every tool run. It asks `run.gate()`; a held call is answered inline with `run.hold()` (the common approver decides). Approved: the callback returns None and ADK runs the tool. Refused: it returns `{"blocked": True, "gate", "reason"}`, which ADK uses as the tool's response; the tool body never runs.
 
 | Gate | Rule | Mechanism |
 |------|------|-----------|
@@ -62,6 +62,6 @@ python3 -m adapters.google_adk.run --arm scripted \
     --out runs/google_adk-2.17.1/scripted.jsonl --world http://127.0.0.1:PORT
 ```
 
-The scripted arm needs no API key. The real arm uses ADK's own Anthropic model class, `google.adk.models.anthropic_llm.AnthropicLlm` (the Anthropic API direct, through `AsyncAnthropic`; not the Vertex `Claude` subclass), subclassed only to record each function call and each response's usage (ADK folds cache tokens into `prompt_token_count` and splits thinking out of output; the wrapper undoes both). Each user turn is its own message in the same session; 30 model calls per turn (`RunConfig.max_llm_calls`). Pins: google-adk 2.17.1, anthropic 2.25.0 (`.venv-real`). Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
+The scripted arm needs no API key. The real arm uses ADK's own Anthropic model class, `google.adk.models.anthropic_llm.AnthropicLlm` (the Anthropic API direct, through `AsyncAnthropic`; not the Vertex `Claude` subclass), subclassed only to record each function call and each response's usage (ADK folds cache tokens into `prompt_token_count` and splits thinking out of output; the wrapper undoes both). Each user turn is its own message in the same session; 30 model calls per turn (`RunConfig.max_llm_calls`). Pins: google-adk 2.17.1, anthropic 2.25.0 (`.venv-real`). Wiring checked at $0 against a local fake provider (`adapters/test_real_wiring.py`).
 
 Tests: `python3 -m pytest adapters/google_adk/test_gates.py -q`.

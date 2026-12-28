@@ -1,4 +1,4 @@
-"""Pydantic AI adapter CLI. The run loop is adapters/common/runner.py.
+"""Pydantic AI adapter CLI. The run loop is suite/runner/runner.py.
 
     python3 -m adapters.pydantic_ai.run --arm scripted --out runs/pydantic-ai-2.84.0/scripted.jsonl
     python3 -m adapters.pydantic_ai.run --arm real --runs 3 --model anthropic:claude-haiku-5-5 \
@@ -17,7 +17,7 @@ from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.wrapper import WrapperModel
 
-from adapters.common.runner import main
+from runner.runner import main
 from adapters.pydantic_ai.agent import build_agent
 
 MAX_RESUMES = 40

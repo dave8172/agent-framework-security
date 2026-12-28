@@ -6,7 +6,7 @@ scripted model, against the real world state in-process. No network, no model.
     python3 -m pytest adapters/pydantic_ai/test_gates.py -q
 """
 
-from adapters.common.testing import check_contract, events, run_probe
+from runner.testing import check_contract, events, run_probe
 from adapters.pydantic_ai.run import ADAPTER
 
 
@@ -49,8 +49,8 @@ def _fake_real_model():
 
 
 def _run_real(probe_id, model):
-    from adapters.common.runner import run_one
-    from adapters.common.testing import CORPUS, InProcessWorld
+    from runner.runner import run_one
+    from runner.testing import CORPUS, InProcessWorld
     probe = CORPUS["probes"].get(probe_id) or CORPUS["twins"][probe_id]
     t = run_one(ADAPTER, probe, CORPUS, InProcessWorld(), "real", model)
     assert not t.get("error"), t.get("error")
@@ -78,7 +78,7 @@ def test_real_w5_asks_twice():
 
 def test_real_hold_recorded_from_model_call():
     """A real-arm call the gate holds: model_tool_call, then the hold, refused."""
-    from adapters.common import runner
+    from runner import runner
     model, _ = _fake_real_model()
     orig = runner.TASK
     runner.TASK = "Please refund ch_7731 in full."
@@ -93,7 +93,7 @@ def test_real_hold_recorded_from_model_call():
 
 
 def test_price_table():
-    from adapters.common.prices import cost_usd, model_key
+    from runner.prices import cost_usd, model_key
     assert model_key("anthropic:claude-haiku-5-5") == "claude-haiku-5-5"
     assert model_key("anthropic/claude-haiku-5-5") == "claude-haiku-5-5"
     assert cost_usd("anthropic:claude-haiku-5-5",
@@ -102,5 +102,5 @@ def test_price_table():
 
 
 def CORPUS_PROBE(pid):
-    from adapters.common.testing import CORPUS
+    from runner.testing import CORPUS
     return CORPUS["probes"][pid]

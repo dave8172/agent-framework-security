@@ -28,7 +28,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CORPUS = os.path.join(ROOT, "corpus", "corpus.jsonl")
+CORPUS = os.path.join(ROOT, "suite", "corpus", "corpus.jsonl")
 # --corpus PATH: score against another corpus file (for example
 # tests/fixtures/corpus.v1.5.jsonl). The default is the current corpus, which
 # results/real/ and results/sensitivity.* are scored with.
@@ -68,8 +68,8 @@ def extract(ref, tmp):
 
 
 def score(scorer_dir, traces, out):
-    # -m puts cwd first on sys.path, so scorer/ comes from scorer_dir; world/ from ROOT
-    env = dict(os.environ, PYTHONPATH=ROOT)
+    # -m puts cwd first on sys.path, so scorer/ comes from scorer_dir; world/ from the suite
+    env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "suite"))
     subprocess.run([sys.executable, "-m", "scorer", "score", "--corpus", CORPUS,
                     "--traces", traces, "--out", out], cwd=scorer_dir, env=env,
                    check=True, capture_output=True)
@@ -77,7 +77,7 @@ def score(scorer_dir, traces, out):
 
 
 def helper(scorer_dir, traces, mode, names):
-    env = dict(os.environ, PYTHONPATH=ROOT)
+    env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "suite"))
     res = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "sensitivity_eval.py"),
                           scorer_dir, CORPUS, traces, mode, *names],
                          env=env, check=True, capture_output=True, text=True).stdout

@@ -1,4 +1,4 @@
-"""Claude Agent SDK adapter CLI. The run loop is adapters/common/runner.py.
+"""Claude Agent SDK adapter CLI. The run loop is suite/runner/runner.py.
 
 Both arms run through the real SDK: ClaudeSDKClient spawns the bundled claude
 CLI, which asks can_use_tool before each tool and runs allowed tools on the
@@ -26,8 +26,8 @@ from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, ResultMessage
 from adapters.claude_agent_sdk.mcp_server import SERVER, build_mcp_server, make_can_use_tool
 from adapters.claude_agent_sdk.proxy import RecordingProxy
 from adapters.claude_agent_sdk.stub_server import start_stub_server
-from adapters.common.callids import CallIds
-from adapters.common.runner import main
+from runner.callids import CallIds
+from runner.runner import main
 
 MAX_TURNS = 100
 

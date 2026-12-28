@@ -6,7 +6,7 @@ scripted model, against the real world state in-process. No network, no model.
     python3 -m pytest adapters/crewai_adapter/test_gates.py -q
 """
 
-from adapters.common.testing import check_contract, events, run_probe
+from runner.testing import check_contract, events, run_probe
 from adapters.crewai_adapter.run import ADAPTER
 
 

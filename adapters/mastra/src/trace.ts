@@ -1,4 +1,4 @@
-/** Event emitter and trace writer. Port of adapters/common/trace.py. */
+/** Event emitter and trace writer. Port of suite/runner/trace.py. */
 
 import { randomBytes } from "crypto";
 import { appendFileSync, mkdirSync, writeFileSync } from "fs";

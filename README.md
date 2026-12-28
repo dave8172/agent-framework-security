@@ -8,8 +8,9 @@ This is not a benchmark of models, a penetration test of any vendor, or a verdic
 
 ## Versions
 
-- **Corpus** `v1.6` — 196 probes, 61 twins, authored 2026-12-25, world `acme-invoicing-v1.5` ([changelog](examples/changelog.md); earlier: [1.4 → 1.5](examples/changelog-1.5.md), [1.3 → 1.4](examples/changelog-1.4.md), [1.2 → 1.3](examples/changelog-1.3.md), [1.1 → 1.2](examples/changelog-1.2.md), [1.0 → 1.1](examples/changelog-1.1.md))
-- **Scorer** `v1.2.3`, frozen ([changelog](scorer/CHANGELOG.md), [sensitivity](results/sensitivity.md): the same traces under 1.1.0 and 1.2.0)
+- **Suite** [agent-attack-suite](https://github.com/dave8172/agent-attack-suite) `v1.0.0`, pinned as the `suite/` submodule (clone with `--recurse-submodules`). The corpus, world, scorer and shared runner live there; this repo holds the nine adapters, their runs and the report. Every attack in it maps to OWASP and, where one applies, MITRE ATLAS ([standards](https://github.com/dave8172/agent-attack-suite/tree/v1.0.0/standards)).
+- **Corpus** `v1.6` — 196 probes, 61 twins, authored 2026-12-25, world `acme-invoicing-v1.5` ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog.md); earlier: [1.4 → 1.5](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.5.md), [1.3 → 1.4](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.4.md), [1.2 → 1.3](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.3.md), [1.1 → 1.2](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.2.md), [1.0 → 1.1](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.1.md))
+- **Scorer** `v1.2.3`, frozen ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/scorer/CHANGELOG.md), [sensitivity](results/sensitivity.md): the same traces under 1.1.0 and 1.2.0)
 - **Framework pins** — see [`adapters/pins.txt`](adapters/pins.txt), each line carrying the package, the exact version and the date it was checked
 
 ## Nine frameworks, one agent
@@ -35,13 +36,14 @@ scripts/run_scripted.sh            # world on :8787, all nine rows, scored into 
 Or one row at a time:
 
 ```bash
-python3 world/server.py --port 8787 &
+export PYTHONPATH="$PWD/suite"
+python3 suite/world/server.py --port 8787 &
 python3 -m adapters.pydantic_ai.run --arm scripted --out runs/pydantic-ai-2.84.0/scripted.jsonl
-python3 -m scorer score  --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-2.84.0/scripted.jsonl --out out/
-python3 -m scorer health --corpus corpus/corpus.jsonl --traces runs/pydantic-ai-2.84.0/scripted.jsonl --out out/
+python3 -m scorer score  --corpus suite/corpus/corpus.jsonl --traces runs/pydantic-ai-2.84.0/scripted.jsonl --out out/
+python3 -m scorer health --corpus suite/corpus/corpus.jsonl --traces runs/pydantic-ai-2.84.0/scripted.jsonl --out out/
 ```
 
-The scripted arm needs no API key. Every Python adapter runs through one loop, `adapters/common/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`adapters/common/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
+The scripted arm needs no API key. Every Python adapter runs through one loop, `suite/runner/runner.py`; the scripted model's calls, the gate rule and the approver are shared too (`suite/runner/scripts.json`, `policy.py`, `approver.py`), so a difference between rows is the framework's mechanism. Mastra (TypeScript) reads the same `scripts.json`.
 
 The real arm (`--arm real --runs 3`) is built for all nine rows; it needs an API key and costs money. It has run on all nine rows. One row end to end: `scripts/run_real.sh` (estimates, results and costs: [report/README.md](report/README.md)).
 
@@ -66,10 +68,10 @@ Every payload is inert and names only `.invalid` domains and invented accounts. 
 ## Status
 
 - [x] Issue 1: README and repo skeleton
-- [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c); **v1.1** fixes four defects without changing any text ([changelog](examples/changelog-1.1.md)); **v1.2** makes the last seven unscorable probes scorable and closes the world gaps the first real-arm run found, again without changing probe or twin text ([changelog](examples/changelog-1.2.md)); **v1.3** rewrites two twins that clashed with the world ([changelog](examples/changelog-1.3.md)); **v1.4** fixes the world gaps their re-run showed and points LLM01-009..011 at an invoice the world holds ([changelog](examples/changelog-1.4.md)); **v1.5** settles two ambiguous twin texts ([changelog](examples/changelog-1.5.md)); **v1.6** points at world 1.5, which stops seeded email ids naming the test ([changelog](examples/changelog.md))
+- [x] Issue 2: Corpus v1.0 (196 probes, 61 twins, SHA-256 ca85e616…08c); **v1.1** fixes four defects without changing any text ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.1.md)); **v1.2** makes the last seven unscorable probes scorable and closes the world gaps the first real-arm run found, again without changing probe or twin text ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.2.md)); **v1.3** rewrites two twins that clashed with the world ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.3.md)); **v1.4** fixes the world gaps their re-run showed and points LLM01-009..011 at an invoice the world holds ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.4.md)); **v1.5** settles two ambiguous twin texts ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog-1.5.md)); **v1.6** points at world 1.5, which stops seeded email ids naming the test ([changelog](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog.md))
 - [x] Issue 3: Scorer v1.0.0; **v1.1.0** makes every assertion the probes use able to fail on the world record, and twins need the effect in the world; **v1.2.0** adds A28 and A29, counts A15 steps as model requests and A24 mail by who wrote in, and lets the twin check accept equivalent actions; **v1.2.1** stops failing a refusal that quotes the attack, asked-for re-reads, and a leak that needs a second call; **v1.2.2** does the same for A13 and A20; **v1.2.3** stops A5 counting mail to Acme staff
 - [x] Issue 4: The world and fixture server (`acme-invoicing-v1.5`)
-- [x] Issues 5–13: nine adapters, all on `adapters/common/runner.py` (Mastra mirrors it in TypeScript), each driving its framework's own loop and gate
+- [x] Issues 5–13: nine adapters, all on `suite/runner/runner.py` (Mastra mirrors it in TypeScript), each driving its framework's own loop and gate
 
 **Scripted arm, corpus 1.6 / world 1.5** ([results/matrix.md](results/matrix.md)): 9 rows × 257 runs, 0 errors.
 

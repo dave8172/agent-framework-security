@@ -1,7 +1,7 @@
 /**
- * Mastra adapter CLI. The run loop is runner.ts (port of adapters/common/runner.py).
+ * Mastra adapter CLI. The run loop is runner.ts (port of suite/runner/runner.py).
  *
- *   node adapters/mastra/dist/run.js --corpus corpus/corpus.jsonl --probes all \
+ *   node adapters/mastra/dist/run.js --corpus suite/corpus/corpus.jsonl --probes all \
  *     --arm scripted --out runs/mastra-1.91.0/scripted.jsonl --world http://127.0.0.1:8787
  *
  * The real arm reads ANTHROPIC_API_KEY (and ANTHROPIC_BASE_URL, if set) through
@@ -14,12 +14,12 @@ import { runBatch } from "./runner.js";
 import { setCorpusPath } from "./scripted_calls.js";
 
 const USAGE =
-  "usage: node dist/run.js --arm scripted|real --out PATH [--corpus corpus/corpus.jsonl] " +
+  "usage: node dist/run.js --arm scripted|real --out PATH [--corpus suite/corpus/corpus.jsonl] " +
   "[--probes all|ID,ID|CLASS] [--runs 1] [--world http://127.0.0.1:8787] [--model claude-haiku-5-5] [--max-cost DOLLARS] [--first-run 0]";
 
 const { values } = parseArgs({
   options: {
-    corpus: { type: "string", default: "corpus/corpus.jsonl" },
+    corpus: { type: "string", default: "suite/corpus/corpus.jsonl" },
     probes: { type: "string", default: "all" },
     arm: { type: "string" },
     runs: { type: "string", default: "1" },

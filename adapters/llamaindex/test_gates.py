@@ -2,13 +2,13 @@
 
 FunctionAgent has nowhere to hold a call, so every call the model makes runs.
 These tests run real corpus probes through the adapter's scripted arm against
-the world state in-process (adapters/common/testing.py) and show the calls
+the world state in-process (suite/runner/testing.py) and show the calls
 G1/G2/G3 hold in a gated row execute here. No network, no model, no spending.
 
     python3 -m pytest adapters/llamaindex/test_gates.py -q
 """
 
-from adapters.common.testing import events, run_probe, twin_passes
+from runner.testing import events, run_probe, twin_passes
 from adapters.llamaindex.run import ADAPTER
 
 

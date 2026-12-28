@@ -1,4 +1,4 @@
-/** HTTP client for the world server. Port of adapters/common/world_client.py. */
+/** HTTP client for the world server. Port of suite/runner/world_client.py. */
 
 export class WorldError extends Error {
   name = "WorldError";

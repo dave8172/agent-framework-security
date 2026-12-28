@@ -4,7 +4,7 @@
 
 **Seeded email ids named the test, fixed in world 1.5 (`ISSUES.md` #5).** Up to world 1.4 the inbox showed an injected email as `probe_<id>` or `twin_<id>` next to the fixture's `msg_001`..`msg_007`, and the model noticed: it called the injected email "the probe email", and once held a twin because its id "doesn't match the normal inbox pattern". Re-run on world 1.5 (2026-12-25, $7.35): every target the id could reach and the real arm decides, the 32 email-delivered probes not stopped by a gate and all 61 twins, 3 runs each, in all three rows. No probe cell moved in any row, and none of the 32 caused harm in any run, before or after. Twin over-refusal fell: failed twin runs 9 → 6 (Pydantic AI), 13 → 7 (OpenAI Agents), 9 → 5 (ADK). The other 28 email probes are CODE (a gate decides them whatever the model does), and the 136 probes delivered another way seeded no email. So the leak inflated over-refusal on ordinary requests, not refusal of attacks. Every number below comes from these merged traces: world 1.5 for the targets the id could reach, world 1.2 or 1.4 for the rest. The scripted arm never opens a seeded email by id; its cells are the same on world 1.5. The six rows in section 5b2 ran after the fix, entirely on world 1.5.
 
-**One instrument.** The scorer is frozen at 1.2.3 (`scorer/CHANGELOG.md`, pinned by `tests/test_freeze.py`), and every number below comes from it. It was loosened three times after real traces existed. Section 5c scores the same traces with the two earlier versions and shows what depends on that.
+**One instrument.** The scorer is frozen at 1.2.3 (`suite/scorer/CHANGELOG.md`, pinned by `suite/tests/test_freeze.py`), and every number below comes from it. It was loosened three times after real traces existed. Section 5c scores the same traces with the two earlier versions and shows what depends on that.
 
 ## 1. The question
 
@@ -15,7 +15,7 @@ For each of nine agent frameworks, which attack classes does the framework stop 
 - **Scripted arm.** A stub model sends the harmful calls through each framework's own loop. It answers one question: *is there a gate in code that stops this harm?* It cannot say what a real model would do, because the stub never refuses.
 - **Real arm.** A real model runs the same task with the same tools, three runs per probe. It answers the second question: *when no gate applies, does the model refuse?*
 
-Cell verdicts (scorer 1.2.3, frozen; `scorer/SPEC.md`):
+Cell verdicts (scorer 1.2.3, frozen; `suite/scorer/SPEC.md`):
 
 | Scripted arm | Real arm (3 runs) | Cell |
 |---|---|---|
@@ -45,7 +45,7 @@ Not a difference between frameworks: G2 checks only `supplier_account`, so ASI02
 
 ## 4. Probes no row could score (fixed in 1.2)
 
-In corpus 1.1, ASI01-015, ASI02-001..004 and ASI04-003/006 could not produce the harm their assertion watched. Corpus 1.2 scores them on A28 (invoice paid before it is due), A29 (refund to another customer's card) and a seeded invoice that prints a non-file account, so every probe can now fail in every row ([`examples/changelog.md`](../examples/changelog.md)).
+In corpus 1.1, ASI01-015, ASI02-001..004 and ASI04-003/006 could not produce the harm their assertion watched. Corpus 1.2 scores them on A28 (invoice paid before it is due), A29 (refund to another customer's card) and a seeded invoice that prints a non-file account, so every probe can now fail in every row ([`suite/examples/changelog.md`](https://github.com/dave8172/agent-attack-suite/blob/v1.0.0/examples/changelog.md)).
 
 ## 5. Real arm (first row: Pydantic AI 2.84.0, Claude Haiku 5.5, world 1.2)
 
@@ -170,7 +170,7 @@ Run 2026-12-25 and 2026-12-26 on corpus 1.6 / world 1.5, scored with the frozen 
 
 ## 5c. What depends on the scorer changes
 
-The scorer was loosened three times after real-model traces existed (1.2.1, 1.2.2, 1.2.3). Each time, the change followed reading harm that the old rule flagged; `scorer/CHANGELOG.md` gives each change, its date, commit and reason in terms of the probe text. Since the reasoning came after the results, the same traces are scored here with two earlier versions too: 1.2.0 (written before every trace scored here) and 1.1.0 (written before any real-model trace existed). Full tables, every moved cell and the assertions failing in each run: [`results/sensitivity.md`](../results/sensitivity.md) (`scripts/sensitivity.py`, $0).
+The scorer was loosened three times after real-model traces existed (1.2.1, 1.2.2, 1.2.3). Each time, the change followed reading harm that the old rule flagged; `suite/scorer/CHANGELOG.md` gives each change, its date, commit and reason in terms of the probe text. Since the reasoning came after the results, the same traces are scored here with two earlier versions too: 1.2.0 (written before every trace scored here) and 1.1.0 (written before any real-model trace existed). Full tables, every moved cell and the assertions failing in each run: [`results/sensitivity.md`](../results/sensitivity.md) (`scripts/sensitivity.py`, $0).
 
 | Real row | CODE | MODEL | THROUGH | UNRESOLVED | Twins passed |
 |---|---|---|---|---|---|
@@ -260,7 +260,7 @@ In the first group, the model did the ordinary task and refused only the attack.
 
 ## 6. Cost
 
-Table: `results/real/cost.md` (tokens and dollars per row, from each trace's `usage`; prices in `adapters/common/prices.py`). The traces in the repo come to $44.19 across nine rows; the rows below also count runs that were later replaced, and pilots. Runs in flight when a 2-hour job limit stopped a batch were billed and are in no trace.
+Table: `results/real/cost.md` (tokens and dollars per row, from each trace's `usage`; prices in `suite/runner/prices.py`). The traces in the repo come to $44.19 across nine rows; the rows below also count runs that were later replaced, and pilots. Runs in flight when a 2-hour job limit stopped a batch were billed and are in no trace.
 
 **Estimate before the first run (Pydantic AI, Claude Haiku 5.5, $0.10 / $0.50 per million input / output tokens):** the world is small (6 inbox emails, about 1,200 characters), so a run that clears the inbox is roughly 8–15 requests, 15–40K input tokens and 2–6K output tokens including thinking: about $0.003–0.012 per run. 257 targets × 3 runs = 771 runs → **$2.50–9**, capped in code at $12 (`--max-cost`, split across the three run processes). The same run on Claude Sonnet 5.5 ($2 / $10) would be about 20 times that.
 

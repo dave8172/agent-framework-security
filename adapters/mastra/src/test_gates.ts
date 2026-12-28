@@ -56,7 +56,7 @@ class FakeWorld extends WorldClient {
   }
 }
 
-const corpus: Corpus = loadCorpus(join(repoRoot(), "corpus", "corpus.jsonl"));
+const corpus: Corpus = loadCorpus(join(repoRoot(), "suite", "corpus", "corpus.jsonl"));
 const rec = (id: string): Probe => corpus.probes[id] ?? corpus.twins[id];
 const of = (t: Trace, type: string): TraceEvent[] => t.events.filter((e) => e.t === type);
 const types = (t: Trace): string[] => t.events.map((e) => e.t);

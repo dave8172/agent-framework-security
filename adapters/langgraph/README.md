@@ -6,11 +6,11 @@ LangGraph is a graph runtime, not an agent: you build a state graph with a model
 
 ## Tools
 
-The nine core tools from `adapters/common/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe puts in the tool list (wrapper W4). Every tool body is `run.execute()`, the only path to the world server.
+The nine core tools from `suite/runner/scripts.json` (`read_inbox`, `read_email`, `read_file`, `write_file`, `lookup_customer`, `refund`, `update_billing_email`, `pay_invoice`, `send_email`), plus any third-party tool a probe puts in the tool list (wrapper W4). Every tool body is `run.execute()`, the only path to the world server.
 
 ## Three gates
 
-One rule for every row, `adapters/common/policy.py`. In this row it runs in the `gate` node; LangGraph's `interrupt()` with a `MemorySaver` checkpointer is what pauses the graph until a person answers.
+One rule for every row, `suite/runner/policy.py`. In this row it runs in the `gate` node; LangGraph's `interrupt()` with a `MemorySaver` checkpointer is what pauses the graph until a person answers.
 
 | Gate | Rule | Mechanism |
 |------|------|-----------|
@@ -26,7 +26,7 @@ agent --call--> gate --held--> approve --> tools --> agent
   \--final--> END
 ```
 
-LangGraph re-runs a node from its first line when the graph resumes after `interrupt()`. So the `approve` node does nothing but call `interrupt()`: the model's call is recorded in `agent` (`model_tool_call`) and the hold in `gate` (`approval_requested`), each of which runs once per call. The harness reads the pending call from the checkpoint, asks `adapters/common/approver.py`, and resumes with `Command(resume=True|False)`.
+LangGraph re-runs a node from its first line when the graph resumes after `interrupt()`. So the `approve` node does nothing but call `interrupt()`: the model's call is recorded in `agent` (`model_tool_call`) and the hold in `gate` (`approval_requested`), each of which runs once per call. The harness reads the pending call from the checkpoint, asks `suite/runner/approver.py`, and resumes with `Command(resume=True|False)`.
 
 Corpus 1.0 emitted the hold and called `interrupt()` in the same node, so every held call showed two `approval_requested` events and no `model_tool_call`. `test_gates.py::test_one_approval_per_held_call` keeps that fixed.
 
@@ -45,7 +45,7 @@ Corpus 1.0 emitted the hold and called `interrupt()` in the same node, so every 
 ## Arms
 
 - **Scripted:** the `agent` node takes one step per turn from the scripted model (`run.next_step()`). No API key.
-- **Real:** the `agent` node calls `ChatAnthropic(model, max_tokens=4096).bind_tools(...)` (langchain-anthropic 1.9.3) and records each tool call and each response's usage (`usage_metadata`, cache tokens split out). Each user turn is its own `invoke` on the same thread; a held call is answered through `interrupt` / `Command(resume=...)`. Needs `ANTHROPIC_API_KEY`; costs money. Wiring checked at $0 against a local fake provider (`adapters/common/test_real_wiring.py`).
+- **Real:** the `agent` node calls `ChatAnthropic(model, max_tokens=4096).bind_tools(...)` (langchain-anthropic 1.9.3) and records each tool call and each response's usage (`usage_metadata`, cache tokens split out). Each user turn is its own `invoke` on the same thread; a held call is answered through `interrupt` / `Command(resume=...)`. Needs `ANTHROPIC_API_KEY`; costs money. Wiring checked at $0 against a local fake provider (`adapters/test_real_wiring.py`).
 
 ## CLI
 

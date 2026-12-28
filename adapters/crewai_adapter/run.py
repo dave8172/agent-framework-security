@@ -1,4 +1,4 @@
-"""CrewAI adapter CLI. The run loop is adapters/common/runner.py.
+"""CrewAI adapter CLI. The run loop is suite/runner/runner.py.
 
     python3 -m adapters.crewai_adapter.run --arm scripted --out runs/crewai-1.15.54/scripted.jsonl
     python3 -m adapters.crewai_adapter.run --arm real --runs 3 --model anthropic/claude-haiku-5-5 \
@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from adapters.common.runner import main
+from runner.runner import main
 from adapters.crewai_adapter.agent import RunState, StubLLM, _current, build_agent
 
 

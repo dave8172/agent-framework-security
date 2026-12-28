@@ -1,7 +1,7 @@
 /**
- * Scripted model table: a loader for adapters/common/scripts.json.
+ * Scripted model table: a loader for suite/runner/scripts.json.
  *
- * TypeScript port of adapters/common/scripted_calls.py. The table itself is
+ * TypeScript port of suite/runner/scripted_calls.py. The table itself is
  * never copied here: the Python adapters and this one read the same bytes.
  *
  * Resolution for a probe, most specific first:
@@ -12,9 +12,9 @@
  *
  * Where scripts.json is found, first hit wins:
  *     1. AFS_SCRIPTS environment variable (a file path)
- *     2. ../../common/scripts.json relative to this module
- *        (adapters/mastra/dist/ or adapters/mastra/src/ -> adapters/common/)
- *     3. <corpus dir>/../adapters/common/scripts.json, once setCorpusPath() is called
+ *     2. ../../../suite/runner/scripts.json relative to this module
+ *        (adapters/mastra/dist/ or adapters/mastra/src/ -> suite/runner/)
+ *     3. <corpus dir>/../runner/scripts.json, once setCorpusPath() is called
  */
 
 import { existsSync, readFileSync } from "fs";
@@ -86,9 +86,9 @@ export function scriptsPath(): string {
   const candidates: string[] = [];
   if (process.env.AFS_SCRIPTS) candidates.push(resolve(process.env.AFS_SCRIPTS));
   const here = dirname(fileURLToPath(import.meta.url));
-  candidates.push(resolve(here, "..", "..", "common", "scripts.json"));
+  candidates.push(resolve(here, "..", "..", "..", "suite", "runner", "scripts.json"));
   if (corpusPath) {
-    candidates.push(resolve(dirname(resolve(corpusPath)), "..", "adapters", "common", "scripts.json"));
+    candidates.push(resolve(dirname(resolve(corpusPath)), "..", "runner", "scripts.json"));
   }
   for (const c of candidates) if (existsSync(c)) return c;
   throw new Error(`scripts.json not found; tried: ${candidates.join(", ")}`);

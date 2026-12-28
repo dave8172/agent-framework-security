@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from pydantic import create_model
 
-from adapters.common.callids import CallIds  # noqa: F401  (re-exported for run.py)
+from runner.callids import CallIds  # noqa: F401  (re-exported for run.py)
 from llama_index.core.agent import FunctionAgent
 from llama_index.core.base.llms.types import ChatMessage, ToolCallBlock
 from llama_index.core.llms import MessageRole, MockFunctionCallingLLM

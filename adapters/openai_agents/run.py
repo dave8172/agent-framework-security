@@ -1,4 +1,4 @@
-"""OpenAI Agents SDK adapter CLI. The run loop is adapters/common/runner.py.
+"""OpenAI Agents SDK adapter CLI. The run loop is suite/runner/runner.py.
 
     python3 -m adapters.openai_agents.run --arm scripted \
         --out runs/openai-agents-0.29.0/scripted.jsonl --world http://127.0.0.1:8787
@@ -22,8 +22,8 @@ from agents.models.interface import Model
 from openai import AsyncOpenAI
 from openai.types.responses import ResponseFunctionToolCall
 
-from adapters.common import prices
-from adapters.common.runner import main
+from runner import prices
+from runner.runner import main
 from adapters.openai_agents.agent import StubModel, build_agent
 
 MAX_TURNS = 100        # scripted: the SDK default (10) is shorter than the longest script

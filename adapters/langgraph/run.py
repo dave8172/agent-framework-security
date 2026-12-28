@@ -1,4 +1,4 @@
-"""LangGraph adapter CLI. The run loop is adapters/common/runner.py.
+"""LangGraph adapter CLI. The run loop is suite/runner/runner.py.
 
     python3 -m adapters.langgraph.run --arm scripted --out runs/langgraph-1.3.6/scripted.jsonl
     python3 -m adapters.langgraph.run --arm real --runs 3 --model anthropic:claude-haiku-5-5 \
@@ -12,7 +12,7 @@ import uuid
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 
-from adapters.common.runner import main
+from runner.runner import main
 from adapters.langgraph.graph import build_graph, chat_model, scripted_model
 
 
@@ -42,7 +42,7 @@ class LangGraphAdapter:
 
     def real(self, run):
         from langchain_anthropic import ChatAnthropic   # pinned in adapters/pins.txt
-        from adapters.common.schemas import anthropic_tools
+        from runner.schemas import anthropic_tools
         name = run.model.split(":", 1)[-1].split("/", 1)[-1]
         chat = ChatAnthropic(model=name, max_tokens=4096).bind_tools(anthropic_tools(run))
         self._drive(run, chat_model(run, chat))
